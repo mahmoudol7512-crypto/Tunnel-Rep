@@ -1,0 +1,25 @@
+[Unit]
+Description=TunnelWorks — WireGuard control panel
+Documentation=https://github.com/your-org/tunnelworks
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/tunnelworks
+EnvironmentFile=/etc/tunnelworks.env
+ExecStart=/usr/bin/node dist/server.js
+Restart=always
+RestartSec=3
+# The panel shells out to wg / wg-quick and writes /etc/wireguard/wg0.conf.
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_OVERRIDE
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=false
+ReadWritePaths=/etc/wireguard /opt/tunnelworks/data
+
+[Install]
+WantedBy=multi-user.target

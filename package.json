@@ -1,0 +1,29 @@
+{
+  "name": "tunnelworks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted WireGuard VPN tunnel with a full web control panel",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "init": "node --env-file-if-exists=.env dist/cli.js init",
+    "apply": "node --env-file-if-exists=.env dist/cli.js apply",
+    "status": "node --env-file-if-exists=.env dist/cli.js status",
+    "doctor": "node --env-file-if-exists=.env dist/cli.js doctor",
+    "smoke": "bash deploy/smoke-test.sh",
+    "export": "node --env-file-if-exists=.env dist/cli.js export",
+    "test": "node --test dist/tests/*.test.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.6.0"
+  }
+}

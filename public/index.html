@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TunnelWorks · WireGuard panel</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%220b1220'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%2322d3ee' stroke-width='2.4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">TW</div>
+          <div>
+            <div class="brand-name">TunnelWorks</div>
+            <div class="brand-sub">WireGuard panel</div>
+          </div>
+        </div>
+        <nav class="nav" id="nav">
+          <button data-view="overview" class="active">Overview</button>
+          <button data-view="peers">Peers</button>
+          <button data-view="server">Server</button>
+          <button data-view="activity">Activity</button>
+          <button data-view="settings">Settings</button>
+        </nav>
+        <div class="sidebar-foot">
+          <div id="side-mode" class="pill">…</div>
+          <button class="btn-ghost btn-sm" id="logout-button" style="text-align: left">Sign out</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div id="banner"></div>
+
+        <!-- ---------------------------------------------------------- overview -->
+        <section data-panel="overview">
+          <div class="page-head">
+            <div>
+              <h1>Overview</h1>
+              <p>Live state of the tunnel, its peers and traffic.</p>
+            </div>
+            <div class="page-actions">
+              <button id="refresh-overview" class="btn-sm">Refresh</button>
+              <button id="apply-overview" class="btn-primary btn-sm">Push config</button>
+            </div>
+          </div>
+          <div class="cards" id="overview-cards">
+            <div class="card"><div class="label">Interface</div><div class="value">—</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Server identity</h2>
+              <span class="hint" id="identity-hint"></span>
+            </div>
+            <div class="panel-body" id="identity-body"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Recently active peers</h2><span class="hint">handshake in the last 3 minutes</span></div>
+            <div class="panel-body tight" id="overview-peers"></div>
+          </div>
+        </section>
+
+        <!-- ------------------------------------------------------------- peers -->
+        <section data-panel="peers" hidden>
+          <div class="page-head">
+            <div>
+              <h1>Peers</h1>
+              <p>Devices allowed to use the tunnel. Each peer gets its own keys and addresses.</p>
+            </div>
+            <div class="page-actions">
+              <input type="search" id="peer-search" placeholder="Filter by name or address" style="width: 230px" />
+              <button id="add-peer" class="btn-primary btn-sm">New peer</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-body tight" id="peer-table"></div>
+          </div>
+        </section>
+
+        <!-- ------------------------------------------------------------ server -->
+        <section data-panel="server" hidden>
+          <div class="page-head">
+            <div>
+              <h1>Server</h1>
+              <p>Interface addressing, endpoint and the generated WireGuard config.</p>
+            </div>
+            <div class="page-actions">
+              <button id="preview-config" class="btn-sm">Preview config</button>
+              <button id="rotate-keys" class="btn-sm btn-danger">Rotate keys</button>
+              <button id="apply-server" class="btn-primary btn-sm">Push config</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Transport</h2><span class="hint" id="transport-hint">UDP direct</span></div>
+            <div class="panel-body">
+              <div class="field">
+                <label for="t-kind">How clients reach this server</label>
+                <select id="t-kind">
+                  <option value="direct">UDP direct — stock WireGuard</option>
+                  <option value="amneziawg">AmneziaWG — obfuscated UDP (hides the WireGuard fingerprint)</option>
+                  <option value="wss">WSS / TCP 443 — WireGuard inside wstunnel TLS</option>
+                </select>
+                <div class="help" id="t-desc"></div>
+              </div>
+              <div id="t-wss-fields" hidden>
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="t-host">Public hostname (TLS certificate)</label>
+                    <input type="text" id="t-host" placeholder="vpn.example.com" />
+                    <div class="help">May be a CDN-proxied domain. Must match the certificate.</div>
+                  </div>
+                  <div class="field">
+                    <label for="t-port">Public TCP port</label>
+                    <input type="number" id="t-port" min="1" max="65535" />
+                  </div>
+                  <div class="field">
+                    <label for="t-path">Secret upgrade path</label>
+                    <input type="text" id="t-path" placeholder="generated on save" />
+                    <div class="help">Shared with wstunnel and the nginx location. Acts as a client secret.</div>
+                  </div>
+                  <div class="field">
+                    <label for="t-local">Client-side local UDP port</label>
+                    <input type="number" id="t-local" min="1" max="65535" />
+                    <div class="help">WireGuard's endpoint becomes <code>127.0.0.1:this</code>.</div>
+                  </div>
+                </div>
+                <div class="switch">
+                  <input type="checkbox" id="t-tls" checked />
+                  <label for="t-tls">Use TLS (wss://) — keep this on</label>
+                </div>
+              </div>
+              <div id="t-awg-fields" hidden>
+                <div class="grid-2" id="t-awg-grid">
+                  <div class="field"><label for="t-jc">Jc — junk packets</label><input type="number" id="t-jc" min="0" max="128" /></div>
+                  <div class="field"><label for="t-jmin">Jmin — junk min size</label><input type="number" id="t-jmin" min="0" max="1280" /></div>
+                  <div class="field"><label for="t-jmax">Jmax — junk max size</label><input type="number" id="t-jmax" min="0" max="1280" /></div>
+                  <div class="field"><label for="t-s1">S1 — init padding</label><input type="number" id="t-s1" min="0" max="1132" /></div>
+                  <div class="field"><label for="t-s2">S2 — response padding</label><input type="number" id="t-s2" min="0" max="1188" /></div>
+                  <div class="field"><label for="t-s3">S3 — cookie padding</label><input type="number" id="t-s3" min="0" max="1216" /></div>
+                  <div class="field"><label for="t-s4">S4 — data padding</label><input type="number" id="t-s4" min="0" max="32" /></div>
+                  <div class="field"><label for="t-h1">H1 — init header</label><input type="number" id="t-h1" min="5" /></div>
+                  <div class="field"><label for="t-h2">H2 — response header</label><input type="number" id="t-h2" min="5" /></div>
+                  <div class="field"><label for="t-h3">H3 — cookie header</label><input type="number" id="t-h3" min="5" /></div>
+                  <div class="field"><label for="t-h4">H4 — data header</label><input type="number" id="t-h4" min="5" /></div>
+                </div>
+                <div class="form-actions" style="margin-top: 0">
+                  <button type="button" class="btn-sm" id="t-regenerate">Regenerate obfuscation set</button>
+                  <span class="help">All values must match on the client; a reused set is easier to fingerprint.</span>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn-primary" id="t-save">Save transport</button>
+                <button type="button" class="btn-sm" id="t-plan">Server setup…</button>
+                <span class="help" id="t-saved"></span>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Interface settings</h2><span class="hint">Applies to every peer below unless overridden</span></div>
+            <div class="panel-body">
+              <form id="server-form">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="s-endpoint">Public endpoint (IP or hostname)</label>
+                    <input type="text" id="s-endpoint" placeholder="vpn.example.com" />
+                    <div class="help">Clients connect here. Fill it in before handing out configs.</div>
+                  </div>
+                  <div class="field">
+                    <label for="s-port">Listen port (UDP)</label>
+                    <input type="number" id="s-port" min="1" max="65535" />
+                  </div>
+                  <div class="field">
+                    <label for="s-v4">IPv4 address / CIDR</label>
+                    <input type="text" id="s-v4" placeholder="10.8.0.1/24" />
+                  </div>
+                  <div class="field">
+                    <label for="s-v6">IPv6 address / CIDR</label>
+                    <input type="text" id="s-v6" placeholder="fd00:8::1/64" />
+                  </div>
+                  <div class="field">
+                    <label for="s-dns">DNS for clients</label>
+                    <input type="text" id="s-dns" placeholder="1.1.1.1, 2606:4700:4700::1111" />
+                  </div>
+                  <div class="field">
+                    <label for="s-mtu">MTU</label>
+                    <input type="number" id="s-mtu" min="576" max="1500" />
+                  </div>
+                  <div class="field">
+                    <label for="s-wan">WAN interface (NAT)</label>
+                    <input type="text" id="s-wan" placeholder="eth0" />
+                  </div>
+                  <div class="field">
+                    <label for="s-allowed">Client AllowedIPs</label>
+                    <input type="text" id="s-allowed" placeholder="0.0.0.0/0, ::/0" />
+                    <div class="help">Use <code>10.8.0.0/24</code> only for a split tunnel.</div>
+                  </div>
+                  <div class="field">
+                    <label for="s-keepalive">Client keepalive (s)</label>
+                    <input type="number" id="s-keepalive" min="0" max="3600" />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn-primary" type="submit">Save interface</button>
+                  <span class="help" id="server-saved"></span>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Server public key</h2><span class="hint">share nothing else from this page</span></div>
+            <div class="panel-body" id="server-key"></div>
+          </div>
+        </section>
+
+        <!-- ---------------------------------------------------------- activity -->
+        <section data-panel="activity" hidden>
+          <div class="page-head">
+            <div>
+              <h1>Activity</h1>
+              <p>Every change made through the panel or the CLI.</p>
+            </div>
+            <div class="page-actions"><button id="refresh-audit" class="btn-sm">Refresh</button></div>
+          </div>
+          <div class="panel"><div class="panel-body tight" id="audit-table"></div></div>
+        </section>
+
+        <!-- ---------------------------------------------------------- settings -->
+        <section data-panel="settings" hidden>
+          <div class="page-head">
+            <div>
+              <h1>Settings</h1>
+              <p>Admin access, backups and monitoring.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Change password</h2></div>
+            <div class="panel-body">
+              <form id="password-form">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="p-current">Current password</label>
+                    <input type="password" id="p-current" autocomplete="current-password" />
+                  </div>
+                  <div class="field">
+                    <label for="p-next">New password (10+ characters)</label>
+                    <input type="password" id="p-next" autocomplete="new-password" />
+                  </div>
+                </div>
+                <div class="form-actions"><button class="btn-primary" type="submit">Update password</button></div>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Backup</h2><span class="hint">peers and server settings, no traffic history</span></div>
+            <div class="panel-body">
+              <div class="form-actions">
+                <a class="btn-sm" href="/api/backup" download style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--text);text-decoration:none">Download JSON</a>
+                <input type="file" id="restore-file" accept="application/json" style="display:none" />
+                <button class="btn-sm" id="restore-button">Restore from file…</button>
+              </div>
+              <p class="help">Restoring merges peers: existing public keys are skipped.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Monitoring</h2></div>
+            <div class="panel-body" id="metrics-info"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- --------------------------------------------------------------- modals -->
+    <div class="modal-backdrop" id="peer-modal">
+      <div class="modal">
+        <div class="modal-head">
+          <h3 id="peer-modal-title">New peer</h3>
+          <button class="btn-ghost btn-sm" data-close>Close</button>
+        </div>
+        <form id="peer-form">
+          <div class="modal-body">
+            <div class="form-row">
+              <label for="f-name" class="help">Name</label>
+              <input type="text" id="f-name" placeholder="Laptop — Sara" required />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="f-email">Email (optional)</label>
+                <input type="text" id="f-email" placeholder="sara@example.com" />
+              </div>
+              <div class="field">
+                <label for="f-expires">Expires on (optional)</label>
+                <input type="text" id="f-expires" placeholder="2027-01-31" />
+              </div>
+              <div class="field">
+                <label for="f-dns">DNS override</label>
+                <input type="text" id="f-dns" placeholder="inherit from server" />
+              </div>
+              <div class="field">
+                <label for="f-mtu">MTU override</label>
+                <input type="number" id="f-mtu" min="0" max="1500" placeholder="inherit" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-allowed">AllowedIPs</label>
+              <input type="text" id="f-allowed" placeholder="0.0.0.0/0, ::/0" />
+            </div>
+            <div class="switch">
+              <input type="checkbox" id="f-psk" checked />
+              <label for="f-psk">Use a preshared key (recommended)</label>
+            </div>
+            <div class="field" style="margin-top: 14px">
+              <label for="f-notes">Notes</label>
+              <textarea id="f-notes" rows="2" placeholder="Internal notes about this device"></textarea>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn-ghost" data-close>Cancel</button>
+            <button type="submit" class="btn-primary" id="peer-save">Create peer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="config-modal">
+      <div class="modal wide">
+        <div class="modal-head">
+          <h3 id="config-title">Peer config</h3>
+          <button class="btn-ghost btn-sm" data-close>Close</button>
+        </div>
+        <div class="modal-body">
+          <div class="qr-box"><img id="config-qr" alt="WireGuard QR code" /></div>
+          <p class="help" style="margin-bottom: 12px">
+            On mobile: open the WireGuard app → <strong>+</strong> → scan this code. Desktop: download the
+            <code>.conf</code> file and import it.
+          </p>
+          <p class="help" id="config-transport-note" hidden style="margin-bottom: 12px">
+            WSS transport is active: this endpoint is <code>127.0.0.1</code> on purpose. Start wstunnel on this
+            device first — see <strong>Peers → Handout</strong> for the exact command.
+          </p>
+          <pre class="conf" id="config-text"></pre>
+        </div>
+        <div class="modal-foot">
+          <button class="btn-ghost" id="copy-config">Copy</button>
+          <button class="btn-primary" id="download-config">Download .conf</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="text-modal">
+      <div class="modal wide">
+        <div class="modal-head">
+          <h3 id="text-title">wg0.conf</h3>
+          <button class="btn-ghost btn-sm" data-close>Close</button>
+        </div>
+        <div class="modal-body"><pre class="conf" id="text-body" style="white-space: pre-wrap; overflow-wrap: anywhere"></pre></div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="confirm-modal">
+      <div class="modal" style="max-width: 420px">
+        <div class="modal-head"><h3 id="confirm-title">Are you sure?</h3></div>
+        <div class="modal-body"><p id="confirm-text" class="help"></p></div>
+        <div class="modal-foot">
+          <button class="btn-ghost" data-close>Cancel</button>
+          <button class="btn-danger" id="confirm-yes">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+# nginx site for the TunnelWorks WSS transport.
+#
+# TLS terminates here; wstunnel only listens on 127.0.0.1:8080.
+# Replace <domain> and <prefix> (the "Secret upgrade path" from
+# Server -> Transport), then: nginx -t && systemctl reload nginx.
+#
+# Certificates: certbot --nginx -d <domain>
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name <domain>;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name <domain>;
+
+    ssl_certificate     /etc/letsencrypt/live/<domain>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<domain>/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # Everything except the secret path is a plain 404, so the host does not
+    # advertise that a tunnel lives here.
+    location /<prefix>/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+        client_max_body_size 0;
+    }
+
+    location / {
+        return 404;
+    }
+}

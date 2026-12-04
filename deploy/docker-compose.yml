@@ -1,0 +1,32 @@
+services:
+  tunnelworks:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: tunnelworks
+    restart: unless-stopped
+    # WireGuard needs to program the host network stack.
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    ports:
+      - "51820:51820/udp"
+      - "127.0.0.1:8787:8787"
+    environment:
+      TW_MODE: live
+      TW_HOST: 0.0.0.0
+      TW_PORT: "8787"
+      TW_WG_INTERFACE: wg0
+      TW_WG_CONFIG: /etc/wireguard/wg0.conf
+      TW_DATA_DIR: /var/lib/tunnelworks
+      # TW_ADMIN_PASSWORD: set a long password on first boot, then remove it
+      # TW_METRICS_TOKEN: long-random-token
+    volumes:
+      - tunnelworks-data:/var/lib/tunnelworks
+      - tunnelworks-wg:/etc/wireguard
+
+volumes:
+  tunnelworks-data:
+  tunnelworks-wg:

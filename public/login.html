@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · TunnelWorks</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%220b1220'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%2322d3ee' stroke-width='2.4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="login-wrap">
+      <form class="login-card" id="login-form" autocomplete="off">
+        <div class="brand">
+          <div class="brand-mark">TW</div>
+          <div>
+            <div class="brand-name">TunnelWorks</div>
+            <div class="brand-sub">WireGuard control panel</div>
+          </div>
+        </div>
+        <div class="error" id="login-error"></div>
+        <div class="field">
+          <label for="password">Admin password</label>
+          <input type="password" id="password" name="password" required autofocus placeholder="••••••••••" />
+        </div>
+        <button class="btn-primary btn-full" type="submit" id="login-button">Unlock panel</button>
+        <p class="help" style="margin-top: 14px">
+          Sessions last 12 hours. Set or reset the password on the server with
+          <code>npm run init</code> or <code>node dist/cli.js password &lt;new&gt;</code>.
+        </p>
+      </form>
+    </main>
+    <script src="/login.js"></script>
+  </body>
+</html>
