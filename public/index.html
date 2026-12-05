@@ -1,9 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl" data-i18n-document-title="meta.title.index">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TunnelWorks · WireGuard panel</title>
+    <title>TunnelWorks · پنل WireGuard</title>
+    <script>
+      // Apply the saved language before the first paint to avoid an LTR flash.
+      (function () {
+        try {
+          var lang = localStorage.getItem('tw_lang');
+          if (lang !== 'en' && lang !== 'fa') lang = 'fa';
+          document.documentElement.lang = lang;
+          document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+        } catch (error) {
+          document.documentElement.lang = 'fa';
+          document.documentElement.dir = 'rtl';
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="/styles.css" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%220b1220'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%2322d3ee' stroke-width='2.4'/%3E%3C/svg%3E" />
   </head>
@@ -14,19 +28,20 @@
           <div class="brand-mark">TW</div>
           <div>
             <div class="brand-name">TunnelWorks</div>
-            <div class="brand-sub">WireGuard panel</div>
+            <div class="brand-sub" data-i18n="brand.sub.panel">پنل WireGuard</div>
           </div>
         </div>
         <nav class="nav" id="nav">
-          <button data-view="overview" class="active">Overview</button>
-          <button data-view="peers">Peers</button>
-          <button data-view="server">Server</button>
-          <button data-view="activity">Activity</button>
-          <button data-view="settings">Settings</button>
+          <button data-view="overview" class="active" data-i18n="nav.overview">نمای کلی</button>
+          <button data-view="peers" data-i18n="nav.peers">کاربران</button>
+          <button data-view="server" data-i18n="nav.server">سرور</button>
+          <button data-view="activity" data-i18n="nav.activity">فعالیت‌ها</button>
+          <button data-view="settings" data-i18n="nav.settings">تنظیمات</button>
         </nav>
         <div class="sidebar-foot">
           <div id="side-mode" class="pill">…</div>
-          <button class="btn-ghost btn-sm" id="logout-button" style="text-align: left">Sign out</button>
+          <button class="btn-ghost btn-sm" data-lang-toggle type="button">English</button>
+          <button class="btn-ghost btn-sm" id="logout-button" style="text-align: start" data-i18n="logout">خروج</button>
         </div>
       </aside>
 
@@ -37,26 +52,26 @@
         <section data-panel="overview">
           <div class="page-head">
             <div>
-              <h1>Overview</h1>
-              <p>Live state of the tunnel, its peers and traffic.</p>
+              <h1 data-i18n="overview.title">نمای کلی</h1>
+              <p data-i18n="overview.desc">وضعیت زندهٔ تونل، کاربران و ترافیک.</p>
             </div>
             <div class="page-actions">
-              <button id="refresh-overview" class="btn-sm">Refresh</button>
-              <button id="apply-overview" class="btn-primary btn-sm">Push config</button>
+              <button id="refresh-overview" class="btn-sm" data-i18n="overview.refresh">به‌روزرسانی</button>
+              <button id="apply-overview" class="btn-primary btn-sm" data-i18n="overview.apply">اعمال کانفیگ</button>
             </div>
           </div>
           <div class="cards" id="overview-cards">
-            <div class="card"><div class="label">Interface</div><div class="value">—</div></div>
+            <div class="card"><div class="label" data-i18n="overview.interface">اینترفیس</div><div class="value">—</div></div>
           </div>
           <div class="panel">
             <div class="panel-head">
-              <h2>Server identity</h2>
+              <h2 data-i18n="overview.serverIdentity">شناسهٔ سرور</h2>
               <span class="hint" id="identity-hint"></span>
             </div>
             <div class="panel-body" id="identity-body"></div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2>Recently active peers</h2><span class="hint">handshake in the last 3 minutes</span></div>
+            <div class="panel-head"><h2 data-i18n="overview.recentPeers">کاربران فعال اخیر</h2><span class="hint" data-i18n="overview.recentHint">دست‌دادن در ۳ دقیقهٔ گذشته</span></div>
             <div class="panel-body tight" id="overview-peers"></div>
           </div>
         </section>
@@ -65,12 +80,12 @@
         <section data-panel="peers" hidden>
           <div class="page-head">
             <div>
-              <h1>Peers</h1>
-              <p>Devices allowed to use the tunnel. Each peer gets its own keys and addresses.</p>
+              <h1 data-i18n="peers.title">کاربران</h1>
+              <p data-i18n="peers.desc">دستگاه‌هایی که اجازهٔ استفاده از تونل را دارند. هر کاربر کلید و آدرس اختصاصی دارد.</p>
             </div>
             <div class="page-actions">
-              <input type="search" id="peer-search" placeholder="Filter by name or address" style="width: 230px" />
-              <button id="add-peer" class="btn-primary btn-sm">New peer</button>
+              <input type="search" id="peer-search" data-i18n-placeholder="peers.search" placeholder="فیلتر بر اساس نام یا آدرس" style="width: 230px" />
+              <button id="add-peer" class="btn-primary btn-sm" data-i18n="peers.add">کاربر جدید</button>
             </div>
           </div>
           <div class="panel">
@@ -82,52 +97,52 @@
         <section data-panel="server" hidden>
           <div class="page-head">
             <div>
-              <h1>Server</h1>
-              <p>Interface addressing, endpoint and the generated WireGuard config.</p>
+              <h1 data-i18n="server.title">سرور</h1>
+              <p data-i18n="server.desc">آدرس‌دهی اینترفیس، endpoint و کانفیگ تولیدشدهٔ WireGuard.</p>
             </div>
             <div class="page-actions">
-              <button id="preview-config" class="btn-sm">Preview config</button>
-              <button id="rotate-keys" class="btn-sm btn-danger">Rotate keys</button>
-              <button id="apply-server" class="btn-primary btn-sm">Push config</button>
+              <button id="preview-config" class="btn-sm" data-i18n="server.preview">پیش‌نمایش کانفیگ</button>
+              <button id="rotate-keys" class="btn-sm btn-danger" data-i18n="server.rotate">چرخش کلیدها</button>
+              <button id="apply-server" class="btn-primary btn-sm" data-i18n="server.apply">اعمال کانفیگ</button>
             </div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2>Transport</h2><span class="hint" id="transport-hint">UDP direct</span></div>
+            <div class="panel-head"><h2 data-i18n="server.transport.title">ترنسپورت</h2><span class="hint" id="transport-hint">UDP مستقیم</span></div>
             <div class="panel-body">
               <div class="field">
-                <label for="t-kind">How clients reach this server</label>
+                <label for="t-kind" data-i18n="server.transport.label">کلاینت‌ها چگونه به این سرور وصل می‌شوند</label>
                 <select id="t-kind">
-                  <option value="direct">UDP direct — stock WireGuard</option>
-                  <option value="amneziawg">AmneziaWG — obfuscated UDP (hides the WireGuard fingerprint)</option>
-                  <option value="wss">WSS / TCP 443 — WireGuard inside wstunnel TLS</option>
+                  <option value="direct" data-i18n="server.transport.opt.direct">UDP مستقیم — WireGuard استاندارد</option>
+                  <option value="amneziawg" data-i18n="server.transport.opt.amneziawg">AmneziaWG — UDP مبهم‌شده (اثر انگشت WireGuard را پنهان می‌کند)</option>
+                  <option value="wss" data-i18n="server.transport.opt.wss">WSS / TCP 443 — WireGuard داخل TLS و wstunnel</option>
                 </select>
                 <div class="help" id="t-desc"></div>
               </div>
               <div id="t-wss-fields" hidden>
                 <div class="grid-2">
                   <div class="field">
-                    <label for="t-host">Public hostname (TLS certificate)</label>
+                    <label for="t-host" data-i18n="server.transport.host">هاست عمومی (گواهی TLS)</label>
                     <input type="text" id="t-host" placeholder="vpn.example.com" />
-                    <div class="help">May be a CDN-proxied domain. Must match the certificate.</div>
+                    <div class="help" data-i18n="server.transport.hostHelp">می‌تواند دامنهٔ پشت CDN باشد. باید با گواهی مطابقت داشته باشد.</div>
                   </div>
                   <div class="field">
-                    <label for="t-port">Public TCP port</label>
+                    <label for="t-port" data-i18n="server.transport.port">پورت عمومی TCP</label>
                     <input type="number" id="t-port" min="1" max="65535" />
                   </div>
                   <div class="field">
-                    <label for="t-path">Secret upgrade path</label>
+                    <label for="t-path" data-i18n="server.transport.path">مسیر مخفی ارتقا</label>
                     <input type="text" id="t-path" placeholder="generated on save" />
-                    <div class="help">Shared with wstunnel and the nginx location. Acts as a client secret.</div>
+                    <div class="help" data-i18n="server.transport.pathHelp">بین wstunnel و location نگینکس مشترک است و مثل یک رمز کلاینت عمل می‌کند.</div>
                   </div>
                   <div class="field">
-                    <label for="t-local">Client-side local UDP port</label>
+                    <label for="t-local" data-i18n="server.transport.local">پورت UDP محلی سمت کلاینت</label>
                     <input type="number" id="t-local" min="1" max="65535" />
-                    <div class="help">WireGuard's endpoint becomes <code>127.0.0.1:this</code>.</div>
+                    <div class="help" data-i18n-html="server.transport.localHelp">endpoint در WireGuard به <code>127.0.0.1:this</code> تبدیل می‌شود.</div>
                   </div>
                 </div>
                 <div class="switch">
                   <input type="checkbox" id="t-tls" checked />
-                  <label for="t-tls">Use TLS (wss://) — keep this on</label>
+                  <label for="t-tls" data-i18n="server.transport.tls">استفاده از TLS (wss://) — روشن بماند</label>
                 </div>
               </div>
               <div id="t-awg-fields" hidden>
@@ -145,70 +160,70 @@
                   <div class="field"><label for="t-h4">H4 — data header</label><input type="number" id="t-h4" min="5" /></div>
                 </div>
                 <div class="form-actions" style="margin-top: 0">
-                  <button type="button" class="btn-sm" id="t-regenerate">Regenerate obfuscation set</button>
-                  <span class="help">All values must match on the client; a reused set is easier to fingerprint.</span>
+                  <button type="button" class="btn-sm" id="t-regenerate" data-i18n="server.transport.regenerate">تولید مجدد مجموعهٔ مبهم‌سازی</button>
+                  <span class="help" data-i18n="server.transport.regenerateHelp">همهٔ مقادیر باید در کلاینت یکسان باشند؛ مجموعهٔ تکراری راحت‌تر شناسایی می‌شود.</span>
                 </div>
               </div>
               <div class="form-actions">
-                <button type="button" class="btn-primary" id="t-save">Save transport</button>
-                <button type="button" class="btn-sm" id="t-plan">Server setup…</button>
+                <button type="button" class="btn-primary" id="t-save" data-i18n="server.transport.save">ذخیرهٔ ترنسپورت</button>
+                <button type="button" class="btn-sm" id="t-plan" data-i18n="js.serverSetup">راه‌اندازی سرور…</button>
                 <span class="help" id="t-saved"></span>
               </div>
             </div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2>Interface settings</h2><span class="hint">Applies to every peer below unless overridden</span></div>
+            <div class="panel-head"><h2 data-i18n="server.if.title">تنظیمات اینترفیس</h2><span class="hint" data-i18n="server.if.hint">برای همهٔ کاربران زیر اعمال می‌شود مگر اینکه بازنویسی شود</span></div>
             <div class="panel-body">
               <form id="server-form">
                 <div class="grid-2">
                   <div class="field">
-                    <label for="s-endpoint">Public endpoint (IP or hostname)</label>
+                    <label for="s-endpoint" data-i18n="server.if.endpoint">endpoint عمومی (IP یا نام میزبان)</label>
                     <input type="text" id="s-endpoint" placeholder="vpn.example.com" />
-                    <div class="help">Clients connect here. Fill it in before handing out configs.</div>
+                    <div class="help" data-i18n="server.if.endpointHelp">کلاینت‌ها به اینجا وصل می‌شوند. پیش از تحویل کانفیگ پر کنید.</div>
                   </div>
                   <div class="field">
-                    <label for="s-port">Listen port (UDP)</label>
+                    <label for="s-port" data-i18n="server.if.port">پورت شنود (UDP)</label>
                     <input type="number" id="s-port" min="1" max="65535" />
                   </div>
                   <div class="field">
-                    <label for="s-v4">IPv4 address / CIDR</label>
+                    <label for="s-v4" data-i18n="server.if.v4">آدرس / CIDR نسخهٔ ۴</label>
                     <input type="text" id="s-v4" placeholder="10.8.0.1/24" />
                   </div>
                   <div class="field">
-                    <label for="s-v6">IPv6 address / CIDR</label>
+                    <label for="s-v6" data-i18n="server.if.v6">آدرس / CIDR نسخهٔ ۶</label>
                     <input type="text" id="s-v6" placeholder="fd00:8::1/64" />
                   </div>
                   <div class="field">
-                    <label for="s-dns">DNS for clients</label>
+                    <label for="s-dns" data-i18n="server.if.dns">DNS برای کلاینت‌ها</label>
                     <input type="text" id="s-dns" placeholder="1.1.1.1, 2606:4700:4700::1111" />
                   </div>
                   <div class="field">
-                    <label for="s-mtu">MTU</label>
+                    <label for="s-mtu" data-i18n="server.if.mtu">MTU</label>
                     <input type="number" id="s-mtu" min="576" max="1500" />
                   </div>
                   <div class="field">
-                    <label for="s-wan">WAN interface (NAT)</label>
+                    <label for="s-wan" data-i18n="server.if.wan">اینترفیس WAN (NAT)</label>
                     <input type="text" id="s-wan" placeholder="eth0" />
                   </div>
                   <div class="field">
-                    <label for="s-allowed">Client AllowedIPs</label>
+                    <label for="s-allowed" data-i18n="server.if.allowed">AllowedIPs کلاینت</label>
                     <input type="text" id="s-allowed" placeholder="0.0.0.0/0, ::/0" />
-                    <div class="help">Use <code>10.8.0.0/24</code> only for a split tunnel.</div>
+                    <div class="help" data-i18n-html="server.if.allowedHelp">برای تونل تفکیک‌شده فقط از <code>10.8.0.0/24</code> استفاده کنید.</div>
                   </div>
                   <div class="field">
-                    <label for="s-keepalive">Client keepalive (s)</label>
+                    <label for="s-keepalive" data-i18n="server.if.keepalive">keepalive کلاینت (ثانیه)</label>
                     <input type="number" id="s-keepalive" min="0" max="3600" />
                   </div>
                 </div>
                 <div class="form-actions">
-                  <button class="btn-primary" type="submit">Save interface</button>
+                  <button class="btn-primary" type="submit" data-i18n="server.if.save">ذخیرهٔ اینترفیس</button>
                   <span class="help" id="server-saved"></span>
                 </div>
               </form>
             </div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2>Server public key</h2><span class="hint">share nothing else from this page</span></div>
+            <div class="panel-head"><h2 data-i18n="server.key.title">کلید عمومی سرور</h2><span class="hint" data-i18n="server.key.hint">از این صفحه چیز دیگری به اشتراک نگذارید</span></div>
             <div class="panel-body" id="server-key"></div>
           </div>
         </section>
@@ -217,10 +232,10 @@
         <section data-panel="activity" hidden>
           <div class="page-head">
             <div>
-              <h1>Activity</h1>
-              <p>Every change made through the panel or the CLI.</p>
+              <h1 data-i18n="activity.title">فعالیت‌ها</h1>
+              <p data-i18n="activity.desc">هر تغییری که از طریق پنل یا CLI انجام شده است.</p>
             </div>
-            <div class="page-actions"><button id="refresh-audit" class="btn-sm">Refresh</button></div>
+            <div class="page-actions"><button id="refresh-audit" class="btn-sm" data-i18n="activity.refresh">به‌روزرسانی</button></div>
           </div>
           <div class="panel"><div class="panel-body tight" id="audit-table"></div></div>
         </section>
@@ -229,41 +244,41 @@
         <section data-panel="settings" hidden>
           <div class="page-head">
             <div>
-              <h1>Settings</h1>
-              <p>Admin access, backups and monitoring.</p>
+              <h1 data-i18n="settings.title">تنظیمات</h1>
+              <p data-i18n="settings.desc">دسترسی مدیر، پشتیبان‌گیری و پایش.</p>
             </div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2>Change password</h2></div>
+            <div class="panel-head"><h2 data-i18n="settings.password.title">تغییر رمز عبور</h2></div>
             <div class="panel-body">
               <form id="password-form">
                 <div class="grid-2">
                   <div class="field">
-                    <label for="p-current">Current password</label>
+                    <label for="p-current" data-i18n="settings.password.current">رمز فعلی</label>
                     <input type="password" id="p-current" autocomplete="current-password" />
                   </div>
                   <div class="field">
-                    <label for="p-next">New password (10+ characters)</label>
+                    <label for="p-next" data-i18n="settings.password.next">رمز جدید (حداقل ۱۰ کاراکتر)</label>
                     <input type="password" id="p-next" autocomplete="new-password" />
                   </div>
                 </div>
-                <div class="form-actions"><button class="btn-primary" type="submit">Update password</button></div>
+                <div class="form-actions"><button class="btn-primary" type="submit" data-i18n="settings.password.update">به‌روزرسانی رمز</button></div>
               </form>
             </div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2>Backup</h2><span class="hint">peers and server settings, no traffic history</span></div>
+            <div class="panel-head"><h2 data-i18n="settings.backup.title">پشتیبان‌گیری</h2><span class="hint" data-i18n="settings.backup.hint">کاربران و تنظیمات سرور، بدون تاریخچهٔ ترافیک</span></div>
             <div class="panel-body">
               <div class="form-actions">
-                <a class="btn-sm" href="/api/backup" download style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--text);text-decoration:none">Download JSON</a>
+                <a class="btn-sm" href="/api/backup" download style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--text);text-decoration:none" data-i18n="settings.backup.download">دانلود JSON</a>
                 <input type="file" id="restore-file" accept="application/json" style="display:none" />
-                <button class="btn-sm" id="restore-button">Restore from file…</button>
+                <button class="btn-sm" id="restore-button" data-i18n="settings.backup.restore">بازیابی از فایل…</button>
               </div>
-              <p class="help">Restoring merges peers: existing public keys are skipped.</p>
+              <p class="help" data-i18n="settings.backup.restoreHelp">بازیابی کاربران را ادغام می‌کند: کلیدهای عمومی موجود رد می‌شوند.</p>
             </div>
           </div>
           <div class="panel">
-            <div class="panel-head"><h2>Monitoring</h2></div>
+            <div class="panel-head"><h2 data-i18n="settings.monitoring.title">پایش</h2></div>
             <div class="panel-body" id="metrics-info"></div>
           </div>
         </section>
@@ -274,49 +289,49 @@
     <div class="modal-backdrop" id="peer-modal">
       <div class="modal">
         <div class="modal-head">
-          <h3 id="peer-modal-title">New peer</h3>
-          <button class="btn-ghost btn-sm" data-close>Close</button>
+          <h3 id="peer-modal-title" data-i18n="peer.modal.new">کاربر جدید</h3>
+          <button class="btn-ghost btn-sm" data-close data-i18n="common.close">بستن</button>
         </div>
         <form id="peer-form">
           <div class="modal-body">
             <div class="form-row">
-              <label for="f-name" class="help">Name</label>
+              <label for="f-name" class="help" data-i18n="peer.modal.name">نام</label>
               <input type="text" id="f-name" placeholder="Laptop — Sara" required />
             </div>
             <div class="grid-2">
               <div class="field">
-                <label for="f-email">Email (optional)</label>
+                <label for="f-email" data-i18n="peer.modal.email">ایمیل (اختیاری)</label>
                 <input type="text" id="f-email" placeholder="sara@example.com" />
               </div>
               <div class="field">
-                <label for="f-expires">Expires on (optional)</label>
+                <label for="f-expires" data-i18n="peer.modal.expires">تاریخ انقضا (اختیاری)</label>
                 <input type="text" id="f-expires" placeholder="2027-01-31" />
               </div>
               <div class="field">
-                <label for="f-dns">DNS override</label>
+                <label for="f-dns" data-i18n="peer.modal.dns">بازنویسی DNS</label>
                 <input type="text" id="f-dns" placeholder="inherit from server" />
               </div>
               <div class="field">
-                <label for="f-mtu">MTU override</label>
+                <label for="f-mtu" data-i18n="peer.modal.mtu">بازنویسی MTU</label>
                 <input type="number" id="f-mtu" min="0" max="1500" placeholder="inherit" />
               </div>
             </div>
             <div class="field">
-              <label for="f-allowed">AllowedIPs</label>
+              <label for="f-allowed" data-i18n="peer.modal.allowed">AllowedIPs</label>
               <input type="text" id="f-allowed" placeholder="0.0.0.0/0, ::/0" />
             </div>
             <div class="switch">
               <input type="checkbox" id="f-psk" checked />
-              <label for="f-psk">Use a preshared key (recommended)</label>
+              <label for="f-psk" data-i18n="peer.modal.psk">استفاده از کلید از پیش اشتراکی (توصیه می‌شود)</label>
             </div>
             <div class="field" style="margin-top: 14px">
-              <label for="f-notes">Notes</label>
-              <textarea id="f-notes" rows="2" placeholder="Internal notes about this device"></textarea>
+              <label for="f-notes" data-i18n="peer.modal.notes">یادداشت‌ها</label>
+              <textarea id="f-notes" rows="2" data-i18n-placeholder="peer.modal.notesPlaceholder" placeholder="یادداشت داخلی دربارهٔ این دستگاه"></textarea>
             </div>
           </div>
           <div class="modal-foot">
-            <button type="button" class="btn-ghost" data-close>Cancel</button>
-            <button type="submit" class="btn-primary" id="peer-save">Create peer</button>
+            <button type="button" class="btn-ghost" data-close data-i18n="peer.modal.cancel">انصراف</button>
+            <button type="submit" class="btn-primary" id="peer-save" data-i18n="peer.modal.create">ساخت کاربر</button>
           </div>
         </form>
       </div>
@@ -325,24 +340,22 @@
     <div class="modal-backdrop" id="config-modal">
       <div class="modal wide">
         <div class="modal-head">
-          <h3 id="config-title">Peer config</h3>
-          <button class="btn-ghost btn-sm" data-close>Close</button>
+          <h3 id="config-title" data-i18n="config.title">کانفیگ WireGuard</h3>
+          <button class="btn-ghost btn-sm" data-close data-i18n="common.close">بستن</button>
         </div>
         <div class="modal-body">
-          <div class="qr-box"><img id="config-qr" alt="WireGuard QR code" /></div>
-          <p class="help" style="margin-bottom: 12px">
-            On mobile: open the WireGuard app → <strong>+</strong> → scan this code. Desktop: download the
-            <code>.conf</code> file and import it.
+          <div class="qr-box"><img id="config-qr" alt="WireGuard QR code" data-i18n-aria="config.alt" /></div>
+          <p class="help" style="margin-bottom: 12px" data-i18n-html="config.hint">
+            در موبایل: برنامهٔ WireGuard را باز کنید → <strong>+</strong> → این کد را اسکن کنید. در دسکتاپ: فایل <code>.conf</code> را دانلود و وارد کنید.
           </p>
-          <p class="help" id="config-transport-note" hidden style="margin-bottom: 12px">
-            WSS transport is active: this endpoint is <code>127.0.0.1</code> on purpose. Start wstunnel on this
-            device first — see <strong>Peers → Handout</strong> for the exact command.
+          <p class="help" id="config-transport-note" hidden style="margin-bottom: 12px" data-i18n-html="config.transportNote">
+            ترنسپورت WSS فعال است: این endpoint عمداً <code>127.0.0.1</code> است. ابتدا wstunnel را روی این دستگاه اجرا کنید — دستور دقیق در <strong>کاربران → راهنمای اتصال</strong> است.
           </p>
           <pre class="conf" id="config-text"></pre>
         </div>
         <div class="modal-foot">
-          <button class="btn-ghost" id="copy-config">Copy</button>
-          <button class="btn-primary" id="download-config">Download .conf</button>
+          <button class="btn-ghost" id="copy-config" data-i18n="config.copy">کپی</button>
+          <button class="btn-primary" id="download-config" data-i18n="common.download">دانلود .conf</button>
         </div>
       </div>
     </div>
@@ -351,7 +364,7 @@
       <div class="modal wide">
         <div class="modal-head">
           <h3 id="text-title">wg0.conf</h3>
-          <button class="btn-ghost btn-sm" data-close>Close</button>
+          <button class="btn-ghost btn-sm" data-close data-i18n="common.close">بستن</button>
         </div>
         <div class="modal-body"><pre class="conf" id="text-body" style="white-space: pre-wrap; overflow-wrap: anywhere"></pre></div>
       </div>
@@ -359,16 +372,17 @@
 
     <div class="modal-backdrop" id="confirm-modal">
       <div class="modal" style="max-width: 420px">
-        <div class="modal-head"><h3 id="confirm-title">Are you sure?</h3></div>
+        <div class="modal-head"><h3 id="confirm-title" data-i18n="confirm.title">مطمئن هستید؟</h3></div>
         <div class="modal-body"><p id="confirm-text" class="help"></p></div>
         <div class="modal-foot">
-          <button class="btn-ghost" data-close>Cancel</button>
-          <button class="btn-danger" id="confirm-yes">Confirm</button>
+          <button class="btn-ghost" data-close data-i18n="confirm.cancel">انصراف</button>
+          <button class="btn-danger" id="confirm-yes" data-i18n="confirm.yes">تأیید</button>
         </div>
       </div>
     </div>
 
     <div class="toast" id="toast"></div>
+    <script src="/i18n.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

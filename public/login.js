@@ -1,4 +1,5 @@
 (() => {
+  const t = window.t;
   const form = document.getElementById('login-form');
   const input = document.getElementById('password');
   const button = document.getElementById('login-button');
@@ -14,7 +15,7 @@
     errorBox.classList.remove('show');
     button.disabled = true;
     const label = button.textContent;
-    button.textContent = 'Checking…';
+    button.textContent = t('js.loginChecking');
     try {
       const response = await fetch('/api/login', {
         method: 'POST',
@@ -23,15 +24,21 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        showError(data.error || 'Sign-in failed');
+        showError(data.error || t('js.loginFailed'));
         return;
       }
       window.location.replace('/');
     } catch (error) {
-      showError('Cannot reach the panel: ' + error.message);
+      showError(t('js.loginUnreachable', { message: error.message }));
     } finally {
       button.disabled = false;
       button.textContent = label;
     }
   });
+
+  if (window.TW_I18N) {
+    window.TW_I18N.onChange(() => {
+      if (!button.disabled) button.textContent = t('login.submit');
+    });
+  }
 })();

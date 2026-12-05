@@ -394,3 +394,27 @@ pre.conf {
   .sidebar-foot { margin-top: 0; }
   .main { padding: 20px 16px 48px; }
 }
+
+/* ------------------------------------------------------------------ RTL / FA */
+html[lang="fa"] {
+  font-family: "Vazirmatn", "Segoe UI", Tahoma, "Iranian Sans", sans-serif;
+}
+
+.login-lang { position: fixed; top: 16px; inset-inline-end: 18px; z-index: 5; }
+
+[dir="rtl"] .sidebar { border-right: 0; border-left: 1px solid var(--line-soft); }
+[dir="rtl"] .nav button { text-align: right; }
+[dir="rtl"] .table th { text-align: right; }
+[dir="rtl"] .table .actions { justify-content: flex-start; }
+[dir="rtl"] .dot { margin-right: 0; margin-left: 7px; }
+[dir="rtl"] .toast {
+  right: auto;
+  left: 20px;
+  border-left: 0;
+  border-right: 3px solid var(--accent);
+}
+[dir="rtl"] .toast.bad { border-right-color: var(--danger); }
+[dir="rtl"] .modal-foot { justify-content: flex-start; }
+[dir="rtl"] code,
+[dir="rtl"] .mono,
+[dir="rtl"] pre.conf { direction: ltr; text-align: left; }

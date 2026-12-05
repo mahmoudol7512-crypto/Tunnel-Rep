@@ -1,34 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl" data-i18n-document-title="meta.title.login">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sign in · TunnelWorks</title>
+    <title>ورود · TunnelWorks</title>
+    <script>
+      (function () {
+        try {
+          var lang = localStorage.getItem('tw_lang');
+          if (lang !== 'en' && lang !== 'fa') lang = 'fa';
+          document.documentElement.lang = lang;
+          document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+        } catch (error) {
+          document.documentElement.lang = 'fa';
+          document.documentElement.dir = 'rtl';
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="/styles.css" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%220b1220'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%2322d3ee' stroke-width='2.4'/%3E%3C/svg%3E" />
   </head>
   <body>
+    <div class="login-lang"><button class="btn-ghost btn-sm" type="button" data-lang-toggle>English</button></div>
     <main class="login-wrap">
       <form class="login-card" id="login-form" autocomplete="off">
         <div class="brand">
           <div class="brand-mark">TW</div>
           <div>
             <div class="brand-name">TunnelWorks</div>
-            <div class="brand-sub">WireGuard control panel</div>
+            <div class="brand-sub" data-i18n="brand.sub.login">پنل مدیریت WireGuard</div>
           </div>
         </div>
         <div class="error" id="login-error"></div>
         <div class="field">
-          <label for="password">Admin password</label>
-          <input type="password" id="password" name="password" required autofocus placeholder="••••••••••" />
+          <label for="password" data-i18n="login.password">رمز مدیر</label>
+          <input type="password" id="password" name="password" required autofocus placeholder="••••••••••" dir="ltr" />
         </div>
-        <button class="btn-primary btn-full" type="submit" id="login-button">Unlock panel</button>
-        <p class="help" style="margin-top: 14px">
-          Sessions last 12 hours. Set or reset the password on the server with
-          <code>npm run init</code> or <code>node dist/cli.js password &lt;new&gt;</code>.
+        <button class="btn-primary btn-full" type="submit" id="login-button" data-i18n="login.submit">ورود به پنل</button>
+        <p class="help" style="margin-top: 14px" data-i18n-html="login.hint">
+          نشست‌ها ۱۲ ساعت دوام دارند. رمز را روی سرور با <code>npm run init</code> یا
+          <code>node dist/cli.js password &lt;new&gt;</code> تنظیم یا بازنشانی کنید.
         </p>
       </form>
     </main>
+    <script src="/i18n.js"></script>
     <script src="/login.js"></script>
   </body>
 </html>

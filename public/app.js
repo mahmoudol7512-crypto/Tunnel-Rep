@@ -1,5 +1,6 @@
 'use strict';
 
+const t = window.t;
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
@@ -38,10 +39,10 @@ async function api(path, options = {}) {
   });
   if (response.status === 401) {
     window.location.href = '/login.html';
-    throw new Error('Not signed in');
+    throw new Error(t('js.notSignedIn'));
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  if (!response.ok) throw new Error(data.error || t('js.requestFailed', { status: response.status }));
   return data;
 }
 
@@ -63,16 +64,17 @@ function formatDate(value) {
   if (!value) return '—';
   const date = typeof value === 'number' ? new Date(value * 1000) : new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const locale = window.TW_I18N && window.TW_I18N.lang === 'fa' ? 'fa-IR' : undefined;
+  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function ago(epochSeconds) {
-  if (!epochSeconds) return 'never';
+  if (!epochSeconds) return t('js.never');
   const seconds = Math.max(0, Math.round(Date.now() / 1000 - Number(epochSeconds)));
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return t('js.secondsAgo', { n: seconds });
+  if (seconds < 3600) return t('js.minutesAgo', { n: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('js.hoursAgo', { n: Math.floor(seconds / 3600) });
+  return t('js.daysAgo', { n: Math.floor(seconds / 86400) });
 }
 
 function toast(message, bad = false) {
@@ -155,34 +157,23 @@ $('#logout-button').addEventListener('click', async () => {
 function renderBanner(overview) {
   const parts = [];
   if (overview.mode === 'dry') {
-    parts.push(
-      '<div class="notice">Dry mode: peers and configs are managed normally, but nothing is loaded into the kernel. ' +
-        'Start the panel with <code>TW_MODE=live</code> on the VPN host to activate the tunnel.</div>',
-    );
+    parts.push(`<div class="notice">${t('js.dryBanner')}</div>`);
   }
   if (overview.mode === 'live' && overview.wireguard.available === false) {
     parts.push(
-      `<div class="notice">WireGuard tools are missing or unusable: ${esc(overview.wireguard.error || 'unknown error')}. ` +
-        'Install <code>wireguard-tools</code> and try again.</div>',
+      `<div class="notice">${t('js.missingTools', {
+        error: esc(overview.wireguard.error || 'unknown error'),
+      })}</div>`,
     );
   }
   if (!overview.server.endpointHost) {
-    parts.push(
-      '<div class="notice info">No public endpoint set yet. Add it under <strong>Server</strong> so generated ' +
-        'client configs point at the right host.</div>',
-    );
+    parts.push(`<div class="notice info">${t('js.noEndpoint')}</div>`);
   }
   if (overview.transport === 'wss') {
-    parts.push(
-      '<div class="notice info">WSS transport: WireGuard travels inside wstunnel over TCP 443, not raw UDP. ' +
-        'Clients must run wstunnel while connected — hand each peer its handout under <strong>Peers</strong>.</div>',
-    );
+    parts.push(`<div class="notice info">${t('js.wssBanner')}</div>`);
   }
   if (overview.transport === 'amneziawg') {
-    parts.push(
-      '<div class="notice info">AmneziaWG transport: obfuscation parameters are part of every config. ' +
-        'Clients need an AmneziaWG build, and the panel drives <code>awg</code> / <code>awg-quick</code>.</div>',
-    );
+    parts.push(`<div class="notice info">${t('js.awgBanner')}</div>`);
   }
   $('#banner').innerHTML = parts.join('');
 }
@@ -198,53 +189,53 @@ async function loadOverview() {
   state.overview = overview;
   renderBanner(overview);
 
-  const running = overview.mode === 'dry' ? 'rendered' : overview.wireguard.running ? 'up' : 'down';
+  const statusKey = overview.mode === 'dry' ? 'rendered' : overview.wireguard.running ? 'up' : 'down';
   const statusClass = overview.mode === 'dry' ? 'warn' : overview.wireguard.running ? 'ok' : 'bad';
   const traffic = overview.traffic.rxBytes + overview.traffic.txBytes;
 
   $('#overview-cards').innerHTML = `
     <div class="card">
-      <div class="label">Interface</div>
+      <div class="label">${t('overview.interface')}</div>
       <div class="value">${esc(overview.interface)}</div>
-      <div class="sub"><span class="pill ${statusClass}">${esc(running)}</span></div>
+      <div class="sub"><span class="pill ${statusClass}">${esc(t(`overview.status.${statusKey}`))}</span></div>
     </div>
     <div class="card">
-      <div class="label">Peers online</div>
+      <div class="label">${t('overview.peersOnline')}</div>
       <div class="value">${overview.peers.online} <span style="color:var(--muted);font-size:14px">/ ${overview.peers.total}</span></div>
-      <div class="sub">${overview.peers.active} active · ${overview.peers.disabled} disabled${
-        overview.peers.expired ? ` · ${overview.peers.expired} expired` : ''
+      <div class="sub">${overview.peers.active} ${t('overview.active')} · ${overview.peers.disabled} ${t('overview.disabled')}${
+        overview.peers.expired ? ` · ${overview.peers.expired} ${t('overview.expired')}` : ''
       }</div>
     </div>
     <div class="card">
-      <div class="label">Traffic (total)</div>
+      <div class="label">${t('overview.traffic')}</div>
       <div class="value">${formatBytes(traffic)}</div>
       <div class="sub">↓ ${formatBytes(overview.traffic.rxBytes)} · ↑ ${formatBytes(overview.traffic.txBytes)}</div>
     </div>
     <div class="card">
-      <div class="label">Listening on</div>
+      <div class="label">${t('overview.listeningOn')}</div>
       <div class="value">:${overview.server.listenPort}</div>
-      <div class="sub">UDP · ${esc(overview.server.endpointHost || 'endpoint not set')}</div>
+      <div class="sub">UDP · ${esc(overview.server.endpointHost || t('overview.endpointNotSet'))}</div>
     </div>
   `;
 
   const server = overview.server;
-  $('#identity-hint').textContent = overview.mode === 'dry' ? 'dry mode preview' : overview.wireguard.version || '';
+  $('#identity-hint').textContent = overview.mode === 'dry' ? t('js.dryPreview') : overview.wireguard.version || '';
   $('#identity-body').innerHTML = `
-    <div class="key-line"><span class="k">Public key</span><code>${esc(server.publicKey)}</code></div>
-    <div class="key-line"><span class="k">IPv4</span><code>${esc(server.addressV4)}</code></div>
-    <div class="key-line"><span class="k">IPv6</span><code>${esc(server.addressV6)}</code></div>
-    <div class="key-line"><span class="k">DNS</span><code>${esc(server.dns || '—')}</code></div>
-    <div class="key-line"><span class="k">MTU</span><code>${server.mtu}</code></div>
-    <div class="key-line"><span class="k">NAT device</span><code>${esc(server.wanInterface)}</code></div>
-    <div class="key-line"><span class="k">Config file</span><code>${esc(overview.configPath)}</code></div>
-    <div class="key-line"><span class="k">Panel uptime</span><code>${Math.floor(overview.uptimeSeconds / 60)}m</code></div>
+    <div class="key-line"><span class="k">${t('overview.publicKey')}</span><code>${esc(server.publicKey)}</code></div>
+    <div class="key-line"><span class="k">${t('overview.ipv4')}</span><code>${esc(server.addressV4)}</code></div>
+    <div class="key-line"><span class="k">${t('overview.ipv6')}</span><code>${esc(server.addressV6)}</code></div>
+    <div class="key-line"><span class="k">${t('overview.dns')}</span><code>${esc(server.dns || '—')}</code></div>
+    <div class="key-line"><span class="k">${t('overview.mtu')}</span><code>${server.mtu}</code></div>
+    <div class="key-line"><span class="k">${t('overview.nat')}</span><code>${esc(server.wanInterface)}</code></div>
+    <div class="key-line"><span class="k">${t('overview.configFile')}</span><code>${esc(overview.configPath)}</code></div>
+    <div class="key-line"><span class="k">${t('overview.uptime')}</span><code>${Math.floor(overview.uptimeSeconds / 60)}m</code></div>
   `;
 
   const online = state.peers.filter((peer) => peer.online);
   const recent = (online.length ? online : state.peers.slice(0, 5)).slice(0, 6);
   $('#overview-peers').innerHTML = recent.length
     ? `<table class="table">
-        <thead><tr><th>Peer</th><th>Address</th><th>Last handshake</th><th>Traffic</th></tr></thead>
+        <thead><tr><th>${t('peers.th.peer')}</th><th>${t('peers.th.addresses')}</th><th>${t('peers.th.handshake')}</th><th>${t('peers.th.traffic')}</th></tr></thead>
         <tbody>${recent
           .map(
             (peer) => `<tr>
@@ -256,12 +247,12 @@ async function loadOverview() {
           )
           .join('')}</tbody>
       </table>`
-    : '<div class="empty">No peers yet. Create one under <strong>Peers</strong>.</div>';
+    : `<div class="empty">${t('js.noPeersOverview')}</div>`;
 }
 
 $('#refresh-overview').addEventListener('click', () => {
   loadOverview();
-  toast('Refreshed');
+  toast(t('js.refreshed'));
 });
 
 $('#apply-overview').addEventListener('click', () => applyConfig());
@@ -269,7 +260,8 @@ $('#apply-overview').addEventListener('click', () => applyConfig());
 async function applyConfig() {
   try {
     const result = await api('/api/server/apply', { method: 'POST' });
-    toast(`${result.mode === 'dry' ? 'Rendered' : 'Applied'} · ${result.peerCount} peer(s)`);
+    const label = result.mode === 'dry' ? t('js.rendered') : t('js.applied');
+    toast(t('js.appliedPeers', { label, count: result.peerCount }));
     loadOverview();
   } catch (error) {
     toast(error.message, true);
@@ -279,26 +271,24 @@ async function applyConfig() {
 /* -------------------------------------------------------------------- peers */
 function peerRows(peers) {
   if (!peers.length) {
-    return `<div class="empty">${
-      state.filter ? 'No peer matches that filter.' : 'No peers yet — create your first device.'
-    }</div>`;
+    return `<div class="empty">${state.filter ? t('peers.empty.filtered') : t('peers.empty.none')}</div>`;
   }
   return `<table class="table">
     <thead>
       <tr>
-        <th>Peer</th><th>Addresses</th><th>Status</th><th>Last handshake</th><th>Traffic</th><th style="text-align:right">Actions</th>
+        <th>${t('peers.th.peer')}</th><th>${t('peers.th.addresses')}</th><th>${t('peers.th.status')}</th><th>${t('peers.th.handshake')}</th><th>${t('peers.th.traffic')}</th><th style="text-align:end">${t('peers.th.actions')}</th>
       </tr>
     </thead>
     <tbody>
       ${peers
         .map((peer) => {
           const statusPill = !peer.enabled
-            ? '<span class="pill">disabled</span>'
+            ? `<span class="pill">${t('peers.status.disabled')}</span>`
             : peer.expiresAt && !peer.active
-              ? '<span class="pill bad">expired</span>'
+              ? `<span class="pill bad">${t('peers.status.expired')}</span>`
               : peer.online
-                ? '<span class="pill ok">online</span>'
-                : '<span class="pill warn">idle</span>';
+                ? `<span class="pill ok">${t('peers.status.online')}</span>`
+                : `<span class="pill warn">${t('peers.status.idle')}</span>`;
           return `<tr>
             <td>
               <span class="dot ${peer.online ? 'on' : 'off'}"></span>
@@ -307,17 +297,17 @@ function peerRows(peers) {
             </td>
             <td class="mono">${esc(peer.addressV4)}<div class="help mono">${esc(peer.addressV6 || '')}</div></td>
             <td>${statusPill}${
-              peer.hasPresharedKey ? ' <span class="pill" title="preshared key enabled">psk</span>' : ''
+              peer.hasPresharedKey ? ` <span class="pill" title="${t('peers.pskTitle')}">psk</span>` : ''
             }</td>
             <td>${ago(peer.lastHandshake)}</td>
             <td class="mono">${formatBytes(peer.rxBytes)} ↓<div class="help mono">${formatBytes(peer.txBytes)} ↑</div></td>
             <td>
               <div class="actions">
-                <button class="btn-sm" data-action="config" data-id="${esc(peer.id)}">Config</button>
-                <button class="btn-sm" data-action="handout" data-id="${esc(peer.id)}">Handout</button>
-                <button class="btn-sm" data-action="toggle" data-id="${esc(peer.id)}">${peer.enabled ? 'Disable' : 'Enable'}</button>
-                <button class="btn-sm" data-action="rotate" data-id="${esc(peer.id)}">Rotate</button>
-                <button class="btn-sm btn-danger" data-action="delete" data-id="${esc(peer.id)}">Delete</button>
+                <button class="btn-sm" data-action="config" data-id="${esc(peer.id)}">${t('peers.action.config')}</button>
+                <button class="btn-sm" data-action="handout" data-id="${esc(peer.id)}">${t('peers.action.handout')}</button>
+                <button class="btn-sm" data-action="toggle" data-id="${esc(peer.id)}">${peer.enabled ? t('peers.action.disable') : t('peers.action.enable')}</button>
+                <button class="btn-sm" data-action="rotate" data-id="${esc(peer.id)}">${t('peers.action.rotate')}</button>
+                <button class="btn-sm btn-danger" data-action="delete" data-id="${esc(peer.id)}">${t('peers.action.delete')}</button>
               </div>
             </td>
           </tr>`;
@@ -370,9 +360,9 @@ $('#peer-table').addEventListener('click', async (event) => {
   if (target.dataset.action === 'handout') {
     try {
       const response = await fetch(`/api/peers/${id}/handout`);
-      if (!response.ok) throw new Error('Could not load the handout');
+      if (!response.ok) throw new Error(t('js.couldNotLoadHandout'));
       const text = await response.text();
-      $('#text-title').textContent = `${peer.name} — client handout`;
+      $('#text-title').textContent = t('js.handoutTitle', { name: peer.name });
       $('#text-body').textContent = text;
       openModal('text-modal');
     } catch (error) {
@@ -384,7 +374,7 @@ $('#peer-table').addEventListener('click', async (event) => {
   if (target.dataset.action === 'toggle') {
     try {
       await api(`/api/peers/${id}`, { method: 'PATCH', body: { enabled: !peer.enabled } });
-      toast(`${peer.name} ${peer.enabled ? 'disabled' : 'enabled'}`);
+      toast(t(peer.enabled ? 'js.peerDisabled' : 'js.peerEnabled', { name: peer.name }));
       loadPeers();
       loadOverview();
     } catch (error) {
@@ -395,13 +385,13 @@ $('#peer-table').addEventListener('click', async (event) => {
 
   if (target.dataset.action === 'rotate') {
     const ok = await confirmAction(
-      'Rotate keys?',
-      `A new key pair is generated for ${peer.name}. The device must import its config again.`,
+      t('js.rotatePeerTitle'),
+      t('js.rotatePeerText', { name: peer.name }),
     );
     if (!ok) return;
     try {
       await api(`/api/peers/${id}`, { method: 'PATCH', body: { rotateKeys: true, rotatePresharedKey: true } });
-      toast('Keys rotated — hand out the new config');
+      toast(t('js.keysRotated'));
       loadPeers();
     } catch (error) {
       toast(error.message, true);
@@ -410,11 +400,14 @@ $('#peer-table').addEventListener('click', async (event) => {
   }
 
   if (target.dataset.action === 'delete') {
-    const ok = await confirmAction('Delete peer?', `${peer.name} loses access immediately after the next config push.`);
+    const ok = await confirmAction(
+      t('js.deletePeerTitle'),
+      t('js.deletePeerText', { name: peer.name }),
+    );
     if (!ok) return;
     try {
       await api(`/api/peers/${id}`, { method: 'DELETE' });
-      toast('Peer deleted');
+      toast(t('js.peerDeleted'));
       loadPeers();
       loadOverview();
     } catch (error) {
@@ -425,8 +418,10 @@ $('#peer-table').addEventListener('click', async (event) => {
 
 function openPeerModal(peer) {
   state.editing = peer || null;
-  $('#peer-modal-title').textContent = peer ? `Edit ${peer.name}` : 'New peer';
-  $('#peer-save').textContent = peer ? 'Save changes' : 'Create peer';
+  $('#peer-modal-title').textContent = peer
+    ? t('peer.modal.edit', { name: peer.name })
+    : t('peer.modal.new');
+  $('#peer-save').textContent = peer ? t('peer.modal.save') : t('peer.modal.create');
   $('#f-name').value = peer ? peer.name : '';
   $('#f-email').value = peer ? peer.email : '';
   $('#f-expires').value = peer && peer.expiresAt ? peer.expiresAt.slice(0, 10) : '';
@@ -460,13 +455,13 @@ $('#peer-form').addEventListener('submit', async (event) => {
     if (state.editing) {
       const { peer } = await api(`/api/peers/${state.editing.id}`, { method: 'PATCH', body: payload });
       closeModal('peer-modal');
-      toast('Peer updated');
+      toast(t('js.peerUpdated'));
       loadPeers();
       showPeerConfig(peer);
     } else {
       const { peer } = await api('/api/peers', { method: 'POST', body: payload });
       closeModal('peer-modal');
-      toast('Peer created');
+      toast(t('js.peerCreated'));
       loadPeers();
       showPeerConfig(peer);
     }
@@ -478,7 +473,7 @@ $('#peer-form').addEventListener('submit', async (event) => {
 });
 
 async function showPeerConfig(peer) {
-  $('#config-title').textContent = `${peer.name} — WireGuard config`;
+  $('#config-title').textContent = t('config.title', { name: peer.name });
   if (!state.transport) {
     try {
       state.transport = (await api('/api/transport')).transport;
@@ -489,16 +484,16 @@ async function showPeerConfig(peer) {
   $('#config-transport-note').hidden = state.transport?.kind !== 'wss';
   try {
     const response = await fetch(`/api/peers/${peer.id}/config`);
-    if (!response.ok) throw new Error('Could not load config');
+    if (!response.ok) throw new Error(t('js.couldNotLoadConfig'));
     const text = await response.text();
     $('#config-text').textContent = text;
     $('#config-qr').src = `/api/peers/${peer.id}/qr?t=${Date.now()}`;
     $('#copy-config').onclick = async () => {
       try {
         await navigator.clipboard.writeText(text);
-        toast('Config copied');
+        toast(t('js.configCopied'));
       } catch {
-        toast('Clipboard blocked by the browser', true);
+        toast(t('js.clipboardBlocked'), true);
       }
     };
     $('#download-config').onclick = () => {
@@ -530,9 +525,9 @@ async function loadServer() {
     $('#s-allowed').value = server.clientAllowedIps;
     $('#s-keepalive').value = server.clientKeepalive;
     $('#server-key').innerHTML = `
-      <div class="key-line"><span class="k">Public key</span><code>${esc(server.publicKey)}</code></div>
-      <div class="key-line"><span class="k">Private key</span><code>stored on the server, never shown by the API</code></div>
-      <div class="key-line"><span class="k">Created</span><code>${esc(formatDate(server.createdAt))}</code></div>
+      <div class="key-line"><span class="k">${t('server.key.public')}</span><code>${esc(server.publicKey)}</code></div>
+      <div class="key-line"><span class="k">${t('server.key.private')}</span><code>${t('server.key.privateValue')}</code></div>
+      <div class="key-line"><span class="k">${t('server.key.created')}</span><code>${esc(formatDate(server.createdAt))}</code></div>
     `;
   } catch (error) {
     toast(error.message, true);
@@ -556,8 +551,8 @@ $('#server-form').addEventListener('submit', async (event) => {
         clientKeepalive: Number($('#s-keepalive').value),
       },
     });
-    $('#server-saved').textContent = 'Saved. Push the config to apply.';
-    toast('Interface saved');
+    $('#server-saved').textContent = t('js.savedPush');
+    toast(t('js.interfaceSaved'));
     loadServer();
     loadOverview();
   } catch (error) {
@@ -568,12 +563,6 @@ $('#server-form').addEventListener('submit', async (event) => {
 $('#apply-server').addEventListener('click', () => applyConfig());
 
 /* ---------------------------------------------------------------- transport */
-const TRANSPORT_DESCRIPTIONS = {
-  direct: 'Stock WireGuard over UDP. Fastest, but ISPs that drop UDP or fingerprint the WireGuard handshake will block it.',
-  amneziawg: 'AmneziaWG keeps UDP but randomizes handshake headers and packet padding. Use it when UDP works but plain WireGuard is detected.',
-  wss: 'WireGuard inside wstunnel over WebSocket + TLS on TCP 443. Use it when UDP is blocked entirely; traffic looks like ordinary HTTPS.',
-};
-
 function fillAmnezia(params) {
   for (const key of ['Jc', 'Jmin', 'Jmax', 'S1', 'S2', 'S3', 'S4', 'H1', 'H2', 'H3', 'H4']) {
     const input = $(`#t-${key.toLowerCase()}`);
@@ -590,12 +579,12 @@ function applyTransportToForm(transport) {
   $('#t-local').value = transport.ws.localPort;
   $('#t-tls').checked = transport.ws.tls;
   fillAmnezia(transport.amnezia);
-  const labels = { direct: 'UDP direct', amneziawg: 'AmneziaWG (UDP)', wss: 'WSS / TCP 443' };
-  $('#transport-hint').textContent = labels[transport.kind] || transport.kind;
-  $('#t-desc').textContent = TRANSPORT_DESCRIPTIONS[transport.kind] || '';
+  $('#transport-hint').textContent = t(`transport.hint.${transport.kind}`);
+  $('#t-desc').textContent = t(`transport.desc.${transport.kind}`);
   $('#t-wss-fields').hidden = transport.kind !== 'wss';
   $('#t-awg-fields').hidden = transport.kind !== 'amneziawg';
-  $('#t-plan').textContent = transport.kind === 'direct' ? 'Transport notes…' : 'Server setup…';
+  $('#t-plan').textContent =
+    transport.kind === 'direct' ? t('js.transportNotes') : t('js.serverSetup');
 }
 
 async function loadTransport() {
@@ -629,7 +618,7 @@ function transportFromForm() {
 $('#t-kind').addEventListener('change', () => {
   $('#t-wss-fields').hidden = $('#t-kind').value !== 'wss';
   $('#t-awg-fields').hidden = $('#t-kind').value !== 'amneziawg';
-  $('#t-desc').textContent = TRANSPORT_DESCRIPTIONS[$('#t-kind').value] || '';
+  $('#t-desc').textContent = t(`transport.desc.${$('#t-kind').value}`);
 });
 
 $('#t-save').addEventListener('click', async () => {
@@ -638,8 +627,8 @@ $('#t-save').addEventListener('click', async () => {
   try {
     const data = await api('/api/transport', { method: 'PATCH', body: transportFromForm() });
     applyTransportToForm(data.transport);
-    $('#t-saved').textContent = 'Saved. Push the config to apply.';
-    toast('Transport saved');
+    $('#t-saved').textContent = t('js.savedPush');
+    toast(t('js.transportSaved'));
     loadOverview();
   } catch (error) {
     toast(error.message, true);
@@ -652,7 +641,7 @@ $('#t-regenerate').addEventListener('click', async () => {
   try {
     const data = await api('/api/transport/amnezia', { method: 'POST', body: {} });
     applyTransportToForm(data.transport);
-    toast('New obfuscation set generated');
+    toast(t('js.obfuscationGenerated'));
   } catch (error) {
     toast(error.message, true);
   }
@@ -661,8 +650,8 @@ $('#t-regenerate').addEventListener('click', async () => {
 $('#t-plan').addEventListener('click', async () => {
   try {
     const data = await api('/api/transport');
-    const labels = { direct: 'UDP direct', amneziawg: 'AmneziaWG', wss: 'WSS / wstunnel' };
-    $('#text-title').textContent = `Server setup — ${labels[data.transport.kind] || data.transport.kind}`;
+    const label = t(`transport.label.${data.transport.kind}`);
+    $('#text-title').textContent = t('js.serverSetupTitle', { label });
     $('#text-body').textContent = data.plan;
     openModal('text-modal');
   } catch (error) {
@@ -671,14 +660,11 @@ $('#t-plan').addEventListener('click', async () => {
 });
 
 $('#rotate-keys').addEventListener('click', async () => {
-  const ok = await confirmAction(
-    'Rotate server keys?',
-    'Every existing client config stops working. Create fresh configs for all peers afterwards.',
-  );
+  const ok = await confirmAction(t('js.rotateServerTitle'), t('js.rotateServerText'));
   if (!ok) return;
   try {
     await api('/api/server/rotate-keys', { method: 'POST' });
-    toast('Server keys rotated — re-issue peer configs');
+    toast(t('js.serverKeysRotated'));
     loadServer();
     loadOverview();
   } catch (error) {
@@ -690,7 +676,7 @@ $('#preview-config').addEventListener('click', async () => {
   try {
     const response = await fetch('/api/config/preview');
     const text = await response.text();
-    $('#text-title').textContent = 'Generated server config';
+    $('#text-title').textContent = t('js.generatedConfig');
     $('#text-body').textContent = text;
     openModal('text-modal');
   } catch (error) {
@@ -704,7 +690,7 @@ async function loadAudit() {
     const { entries } = await api('/api/audit?limit=200');
     $('#audit-table').innerHTML = entries.length
       ? `<table class="table">
-          <thead><tr><th>When</th><th>Action</th><th>Detail</th><th>Source</th></tr></thead>
+          <thead><tr><th>${t('activity.th.when')}</th><th>${t('activity.th.action')}</th><th>${t('activity.th.detail')}</th><th>${t('activity.th.source')}</th></tr></thead>
           <tbody>${entries
             .map(
               (entry) => `<tr>
@@ -716,7 +702,7 @@ async function loadAudit() {
             )
             .join('')}</tbody>
         </table>`
-      : '<div class="empty">No activity recorded yet.</div>';
+      : `<div class="empty">${t('activity.empty')}</div>`;
   } catch (error) {
     toast(error.message, true);
   }
@@ -724,7 +710,7 @@ async function loadAudit() {
 
 $('#refresh-audit').addEventListener('click', () => {
   loadAudit();
-  toast('Refreshed');
+  toast(t('js.refreshed'));
 });
 
 /* ----------------------------------------------------------------- settings */
@@ -732,12 +718,10 @@ async function loadSettings() {
   try {
     const setup = await api('/api/setup');
     $('#metrics-info').innerHTML = `
-      <div class="key-line"><span class="k">Metrics URL</span><code>${esc(location.origin)}/metrics</code></div>
-      <div class="key-line"><span class="k">Format</span><code>Prometheus text exposition</code></div>
-      <div class="key-line"><span class="k">Auth</span><code>${
-        'set TW_METRICS_TOKEN to require Authorization: Bearer &lt;token&gt;'
-      }</code></div>
-      <div class="key-line"><span class="k">Panel mode</span><code>${esc(setup.mode)}</code></div>
+      <div class="key-line"><span class="k">${t('settings.metrics.url')}</span><code>${esc(location.origin)}/metrics</code></div>
+      <div class="key-line"><span class="k">${t('settings.metrics.format')}</span><code>${t('settings.metrics.formatValue')}</code></div>
+      <div class="key-line"><span class="k">${t('settings.metrics.auth')}</span><code>${t('settings.metrics.authValue')}</code></div>
+      <div class="key-line"><span class="k">${t('settings.metrics.mode')}</span><code>${esc(setup.mode)}</code></div>
     `;
   } catch (error) {
     toast(error.message, true);
@@ -748,12 +732,12 @@ $('#password-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const current = $('#p-current').value;
   const next = $('#p-next').value;
-  if (next.length < 10) return toast('New password must be at least 10 characters', true);
+  if (next.length < 10) return toast(t('js.passwordShort'), true);
   try {
     await api('/api/password', { method: 'POST', body: { current, next } });
     $('#p-current').value = '';
     $('#p-next').value = '';
-    toast('Password updated — sign in again');
+    toast(t('js.passwordUpdated'));
     setTimeout(() => (window.location.href = '/login.html'), 900);
   } catch (error) {
     toast(error.message, true);
@@ -769,7 +753,7 @@ $('#restore-file').addEventListener('change', async (event) => {
     const text = await file.text();
     const payload = JSON.parse(text);
     const result = await api('/api/restore', { method: 'POST', body: payload });
-    toast(`Restored ${result.imported} peer(s)`);
+    toast(t('js.restored', { n: result.imported }));
     loadOverview();
   } catch (error) {
     toast(error.message, true);
@@ -777,6 +761,14 @@ $('#restore-file').addEventListener('change', async (event) => {
     event.target.value = '';
   }
 });
+
+/* ---------------------------------------------------------------- language */
+if (window.TW_I18N) {
+  window.TW_I18N.onChange(() => {
+    if (state.view === 'server' && state.transport) applyTransportToForm(state.transport);
+    setView(state.view);
+  });
+}
 
 /* -------------------------------------------------------------------- start */
 (async function start() {
