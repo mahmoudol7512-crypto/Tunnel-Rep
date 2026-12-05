@@ -1,5 +1,7 @@
 # TunnelWorks
 
+[![CI](https://github.com/mahmoudol7512-crypto/Tunnel-Rep/actions/workflows/ci.yml/badge.svg)](https://github.com/mahmoudol7512-crypto/Tunnel-Rep/actions/workflows/ci.yml)
+
 A self-hosted WireGuard® VPN tunnel with a complete web control panel: peer
 management, per-device configs and QR codes, key rotation, traffic accounting,
 server settings, audit log, backups and Prometheus metrics — in one Node process
@@ -48,14 +50,25 @@ This project cannot run in a static/edge-only hosting environment: a VPN endpoin
 needs a real kernel network stack and root networking. Run it on a VPS, a home
 server or a container with `NET_ADMIN`.
 
-## Quick start (no server, dry mode)
+## Install and run (from source)
+
+Requires Node.js 22.5+ (24 recommended) and npm.
 
 ```bash
-npm install
-npm run build
-TW_MODE=dry TW_ADMIN_PASSWORD='choose-a-long-password' npm start
+git clone https://github.com/mahmoudol7512-crypto/Tunnel-Rep.git
+cd Tunnel-Rep
+npm ci                  # reproducible install from package-lock.json
+cp .env.example .env    # adjust TW_MODE / TW_PORT / TW_HOST if needed
+npm run build           # tsc → dist/
+npm run init            # create the database, server keys and admin password
+npm start               # loads .env and serves the panel
 # open http://127.0.0.1:8787
 ```
+
+`npm run init` prints the generated admin password once. To choose it yourself,
+pass `--password '<long-password>'` (or set `TW_ADMIN_PASSWORD`). The default
+`TW_MODE=dry` only renders configs into `./data` and never touches the kernel;
+switch to `TW_MODE=live` for a real tunnel, and run `npm run doctor` first.
 
 Dry mode creates `./data/tunnelworks.db`, `./data/wg0.conf` and
 `./data/clients/*.conf` — real, usable config files — but never touches the
@@ -377,6 +390,12 @@ service or wait five minutes.
 - Rotating server keys invalidates every client config; rotate peer keys when a
   device is lost, and delete the peer.
 - `dry` mode is for evaluation only; it deliberately accepts no traffic.
+
+## Continuous integration
+
+Every push runs `.github/workflows/ci.yml` on GitHub Actions: it installs with
+`npm ci`, compiles with `npm run build`, and runs the test suite with `npm test`
+on Node.js 22. Reproduce the same three commands locally before pushing.
 
 ## Development
 
