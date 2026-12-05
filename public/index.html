@@ -4,20 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TunnelWorks · پنل WireGuard</title>
-    <script>
-      // Apply the saved language before the first paint to avoid an LTR flash.
-      (function () {
-        try {
-          var lang = localStorage.getItem('tw_lang');
-          if (lang !== 'en' && lang !== 'fa') lang = 'fa';
-          document.documentElement.lang = lang;
-          document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-        } catch (error) {
-          document.documentElement.lang = 'fa';
-          document.documentElement.dir = 'rtl';
-        }
-      })();
-    </script>
+    <script src="/lang-init.js"></script>
     <link rel="stylesheet" href="/styles.css" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%220b1220'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%2322d3ee' stroke-width='2.4'/%3E%3C/svg%3E" />
   </head>
@@ -84,7 +71,7 @@
               <p data-i18n="peers.desc">دستگاه‌هایی که اجازهٔ استفاده از تونل را دارند. هر کاربر کلید و آدرس اختصاصی دارد.</p>
             </div>
             <div class="page-actions">
-              <input type="search" id="peer-search" data-i18n-placeholder="peers.search" placeholder="فیلتر بر اساس نام یا آدرس" style="width: 230px" />
+              <input type="search" id="peer-search" data-i18n-placeholder="peers.search" placeholder="فیلتر بر اساس نام یا آدرس" />
               <button id="add-peer" class="btn-primary btn-sm" data-i18n="peers.add">کاربر جدید</button>
             </div>
           </div>
@@ -122,21 +109,21 @@
                 <div class="grid-2">
                   <div class="field">
                     <label for="t-host" data-i18n="server.transport.host">هاست عمومی (گواهی TLS)</label>
-                    <input type="text" id="t-host" placeholder="vpn.example.com" />
+                    <input type="text" id="t-host" dir="ltr" placeholder="vpn.example.com" />
                     <div class="help" data-i18n="server.transport.hostHelp">می‌تواند دامنهٔ پشت CDN باشد. باید با گواهی مطابقت داشته باشد.</div>
                   </div>
                   <div class="field">
                     <label for="t-port" data-i18n="server.transport.port">پورت عمومی TCP</label>
-                    <input type="number" id="t-port" min="1" max="65535" />
+                    <input type="number" id="t-port" dir="ltr" min="1" max="65535" />
                   </div>
                   <div class="field">
                     <label for="t-path" data-i18n="server.transport.path">مسیر مخفی ارتقا</label>
-                    <input type="text" id="t-path" placeholder="generated on save" />
+                    <input type="text" id="t-path" dir="ltr" data-i18n-placeholder="server.transport.pathPlaceholder" placeholder="هنگام ذخیره ساخته می‌شود" />
                     <div class="help" data-i18n="server.transport.pathHelp">بین wstunnel و location نگینکس مشترک است و مثل یک رمز کلاینت عمل می‌کند.</div>
                   </div>
                   <div class="field">
                     <label for="t-local" data-i18n="server.transport.local">پورت UDP محلی سمت کلاینت</label>
-                    <input type="number" id="t-local" min="1" max="65535" />
+                    <input type="number" id="t-local" dir="ltr" min="1" max="65535" />
                     <div class="help" data-i18n-html="server.transport.localHelp">endpoint در WireGuard به <code>127.0.0.1:this</code> تبدیل می‌شود.</div>
                   </div>
                 </div>
@@ -178,41 +165,41 @@
                 <div class="grid-2">
                   <div class="field">
                     <label for="s-endpoint" data-i18n="server.if.endpoint">endpoint عمومی (IP یا نام میزبان)</label>
-                    <input type="text" id="s-endpoint" placeholder="vpn.example.com" />
+                    <input type="text" id="s-endpoint" dir="ltr" placeholder="vpn.example.com" />
                     <div class="help" data-i18n="server.if.endpointHelp">کلاینت‌ها به اینجا وصل می‌شوند. پیش از تحویل کانفیگ پر کنید.</div>
                   </div>
                   <div class="field">
                     <label for="s-port" data-i18n="server.if.port">پورت شنود (UDP)</label>
-                    <input type="number" id="s-port" min="1" max="65535" />
+                    <input type="number" id="s-port" dir="ltr" min="1" max="65535" />
                   </div>
                   <div class="field">
                     <label for="s-v4" data-i18n="server.if.v4">آدرس / CIDR نسخهٔ ۴</label>
-                    <input type="text" id="s-v4" placeholder="10.8.0.1/24" />
+                    <input type="text" id="s-v4" dir="ltr" placeholder="10.8.0.1/24" />
                   </div>
                   <div class="field">
                     <label for="s-v6" data-i18n="server.if.v6">آدرس / CIDR نسخهٔ ۶</label>
-                    <input type="text" id="s-v6" placeholder="fd00:8::1/64" />
+                    <input type="text" id="s-v6" dir="ltr" placeholder="fd00:8::1/64" />
                   </div>
                   <div class="field">
                     <label for="s-dns" data-i18n="server.if.dns">DNS برای کلاینت‌ها</label>
-                    <input type="text" id="s-dns" placeholder="1.1.1.1, 2606:4700:4700::1111" />
+                    <input type="text" id="s-dns" dir="ltr" placeholder="1.1.1.1, 2606:4700:4700::1111" />
                   </div>
                   <div class="field">
                     <label for="s-mtu" data-i18n="server.if.mtu">MTU</label>
-                    <input type="number" id="s-mtu" min="576" max="1500" />
+                    <input type="number" id="s-mtu" dir="ltr" min="576" max="1500" />
                   </div>
                   <div class="field">
                     <label for="s-wan" data-i18n="server.if.wan">اینترفیس WAN (NAT)</label>
-                    <input type="text" id="s-wan" placeholder="eth0" />
+                    <input type="text" id="s-wan" dir="ltr" placeholder="eth0" />
                   </div>
                   <div class="field">
                     <label for="s-allowed" data-i18n="server.if.allowed">AllowedIPs کلاینت</label>
-                    <input type="text" id="s-allowed" placeholder="0.0.0.0/0, ::/0" />
+                    <input type="text" id="s-allowed" dir="ltr" placeholder="0.0.0.0/0, ::/0" />
                     <div class="help" data-i18n-html="server.if.allowedHelp">برای تونل تفکیک‌شده فقط از <code>10.8.0.0/24</code> استفاده کنید.</div>
                   </div>
                   <div class="field">
                     <label for="s-keepalive" data-i18n="server.if.keepalive">keepalive کلاینت (ثانیه)</label>
-                    <input type="number" id="s-keepalive" min="0" max="3600" />
+                    <input type="number" id="s-keepalive" dir="ltr" min="0" max="3600" />
                   </div>
                 </div>
                 <div class="form-actions">
@@ -301,24 +288,24 @@
             <div class="grid-2">
               <div class="field">
                 <label for="f-email" data-i18n="peer.modal.email">ایمیل (اختیاری)</label>
-                <input type="text" id="f-email" placeholder="sara@example.com" />
+                <input type="text" id="f-email" dir="ltr" placeholder="sara@example.com" />
               </div>
               <div class="field">
                 <label for="f-expires" data-i18n="peer.modal.expires">تاریخ انقضا (اختیاری)</label>
-                <input type="text" id="f-expires" placeholder="2027-01-31" />
+                <input type="text" id="f-expires" dir="ltr" placeholder="2027-01-31" />
               </div>
               <div class="field">
                 <label for="f-dns" data-i18n="peer.modal.dns">بازنویسی DNS</label>
-                <input type="text" id="f-dns" placeholder="inherit from server" />
+                <input type="text" id="f-dns" dir="ltr" data-i18n-placeholder="peer.modal.dnsPlaceholder" placeholder="ارث‌بری از سرور" />
               </div>
               <div class="field">
                 <label for="f-mtu" data-i18n="peer.modal.mtu">بازنویسی MTU</label>
-                <input type="number" id="f-mtu" min="0" max="1500" placeholder="inherit" />
+                <input type="number" id="f-mtu" dir="ltr" min="0" max="1500" data-i18n-placeholder="peer.modal.mtuPlaceholder" placeholder="ارث‌بری" />
               </div>
             </div>
             <div class="field">
               <label for="f-allowed" data-i18n="peer.modal.allowed">AllowedIPs</label>
-              <input type="text" id="f-allowed" placeholder="0.0.0.0/0, ::/0" />
+              <input type="text" id="f-allowed" dir="ltr" placeholder="0.0.0.0/0, ::/0" />
             </div>
             <div class="switch">
               <input type="checkbox" id="f-psk" checked />

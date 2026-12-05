@@ -187,6 +187,7 @@ async function loadOverview() {
     return;
   }
   state.overview = overview;
+  $('#side-mode').textContent = overview.mode;
   renderBanner(overview);
 
   const statusKey = overview.mode === 'dry' ? 'rendered' : overview.wireguard.running ? 'up' : 'down';
@@ -201,19 +202,19 @@ async function loadOverview() {
     </div>
     <div class="card">
       <div class="label">${t('overview.peersOnline')}</div>
-      <div class="value">${overview.peers.online} <span style="color:var(--muted);font-size:14px">/ ${overview.peers.total}</span></div>
+      <div class="value" dir="ltr">${overview.peers.online} <span style="color:var(--muted);font-size:14px">/ ${overview.peers.total}</span></div>
       <div class="sub">${overview.peers.active} ${t('overview.active')} · ${overview.peers.disabled} ${t('overview.disabled')}${
         overview.peers.expired ? ` · ${overview.peers.expired} ${t('overview.expired')}` : ''
       }</div>
     </div>
     <div class="card">
       <div class="label">${t('overview.traffic')}</div>
-      <div class="value">${formatBytes(traffic)}</div>
-      <div class="sub">↓ ${formatBytes(overview.traffic.rxBytes)} · ↑ ${formatBytes(overview.traffic.txBytes)}</div>
+      <div class="value" dir="ltr">${formatBytes(traffic)}</div>
+      <div class="sub" dir="ltr">↓ ${formatBytes(overview.traffic.rxBytes)} · ↑ ${formatBytes(overview.traffic.txBytes)}</div>
     </div>
     <div class="card">
       <div class="label">${t('overview.listeningOn')}</div>
-      <div class="value">:${overview.server.listenPort}</div>
+      <div class="value" dir="ltr">:${overview.server.listenPort}</div>
       <div class="sub">UDP · ${esc(overview.server.endpointHost || t('overview.endpointNotSet'))}</div>
     </div>
   `;
@@ -765,6 +766,7 @@ $('#restore-file').addEventListener('change', async (event) => {
 /* ---------------------------------------------------------------- language */
 if (window.TW_I18N) {
   window.TW_I18N.onChange(() => {
+    if (state.overview) renderBanner(state.overview);
     if (state.view === 'server' && state.transport) applyTransportToForm(state.transport);
     setView(state.view);
   });
