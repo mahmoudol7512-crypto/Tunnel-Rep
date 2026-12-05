@@ -394,8 +394,9 @@ service or wait five minutes.
 ## Continuous integration
 
 Every push runs `.github/workflows/ci.yml` on GitHub Actions: it installs with
-`npm ci`, compiles with `npm run build`, and runs the test suite with `npm test`
-on Node.js 22. Reproduce the same three commands locally before pushing.
+`npm ci`, compiles with `npm run build`, runs the test suite with `npm test`,
+and executes the end-to-end `npm run smoke` check on Node.js 22. Reproduce the
+same four commands locally before pushing.
 
 ## Development
 
