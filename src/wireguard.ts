@@ -52,6 +52,16 @@ export function peerIsActive(peer: PeerRow, now = Date.now()): boolean {
   return true;
 }
 
+/** First useful line(s) of a failed command, so apply errors are actionable. */
+function failureDetail(error: unknown): string {
+  const failed = error as { stdout?: string; stderr?: string; message?: string };
+  const detail = [failed.stderr, failed.stdout, failed.message]
+    .map((part) => (typeof part === 'string' ? part.trim() : ''))
+    .filter(Boolean)
+    .join(' | ');
+  return detail.replace(/\s+/g, ' ').slice(0, 400) || 'no output';
+}
+
 /** `/32` and `/128` host routes for one peer. */
 function allowedIpsLine(peer: PeerRow): string {
   const addresses = [peer.addressV4, peer.addressV6].filter(Boolean);
@@ -278,8 +288,14 @@ export class Wireguard {
       };
     }
 
-    try {
-      await exec(tool, ['show', this.iface], { timeout: 5000 });
+    // Only a failing `show` means the interface is down; otherwise sync in place
+    // and never fall back to `wg-quick up` (which would hide the real error).
+    const running = await exec(tool, ['show', this.iface], { timeout: 5000 }).then(
+      () => true,
+      () => false,
+    );
+
+    if (running) {
       const runtimePath = join(tmpdir(), `tunnelworks-${this.iface}-${process.pid}.conf`);
       await writeFile(runtimePath, renderRuntimeConfig(server, peers, transport), { mode: 0o600 });
       try {
@@ -291,10 +307,17 @@ export class Wireguard {
           output: (stdout + stderr).trim() || 'configuration synced',
           peerCount: peers.length,
         };
+      } catch (error) {
+        throw new Error(
+          `${tool} syncconf failed for ${this.iface}: ${failureDetail(error)}. ` +
+            'The interface is still running with its previous configuration.',
+        );
       } finally {
         await fs.unlink(runtimePath).catch(() => undefined);
       }
-    } catch {
+    }
+
+    try {
       const { stdout, stderr } = await exec(quick, ['up', this.iface], { timeout: 30000 });
       return {
         ok: true,
@@ -303,6 +326,8 @@ export class Wireguard {
         output: (stdout + stderr).trim() || 'interface started',
         peerCount: peers.length,
       };
+    } catch (error) {
+      throw new Error(`${quick} up failed for ${this.iface}: ${failureDetail(error)}`);
     }
   }
 

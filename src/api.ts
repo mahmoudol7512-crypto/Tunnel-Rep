@@ -6,7 +6,9 @@ import type { AppConfig } from './config.js';
 import type { Auth } from './auth.js';
 import type { Db, PeerPatch, PeerRow, ServerRow } from './db.js';
 import { peerIsActive, renderClientConfig, renderServerConfig, type Wireguard } from './wireguard.js';
-import { ipv4Network } from './ip.js';
+import { ipv4Network, parseIpv4 } from './ip.js';
+import { isIP } from 'node:net';
+import { isValidKey } from './keys.js';
 import { generateAmneziaParams, loadTransport, mergeTransport, renderHandout, saveTransport, serverPlan } from './transport.js';
 
 export interface ApiDeps {
@@ -70,6 +72,21 @@ function optionalStr(value: unknown, field: string, max = 500): string | undefin
   return value.trim();
 }
 
+/** Config values sit on single lines; a stray CR/LF would inject config directives. */
+function lineValue(value: unknown, field: string, max = 200): string {
+  const text = str(value, field, max);
+  if (/[\r\n\x00]/.test(text)) throw new HttpError(400, `${field} must be a single line`);
+  return text;
+}
+
+function optionalLine(value: unknown, field: string, max = 200): string | undefined {
+  const text = optionalStr(value, field, max);
+  if (text !== undefined && /[\r\n\x00]/.test(text)) {
+    throw new HttpError(400, `${field} must be a single line`);
+  }
+  return text;
+}
+
 function int(value: unknown, field: string, min: number, max: number): number {
   const parsed = typeof value === 'string' ? Number(value) : value;
   if (typeof parsed !== 'number' || !Number.isInteger(parsed) || parsed < min || parsed > max) {
@@ -101,6 +118,96 @@ function peerOr404(deps: ApiDeps, id: string): PeerRow {
   const peer = deps.db.getPeer(id);
   if (!peer) throw new HttpError(404, 'Peer not found');
   return peer;
+}
+
+/** Server settings shared by `PATCH /api/server` and backup restore. */
+function serverPatch(input: Record<string, unknown>): Partial<ServerRow> {
+  const patch: Partial<ServerRow> = {};
+  if (input.listenPort !== undefined) patch.listenPort = int(input.listenPort, 'server.listenPort', 1, 65535);
+  if (input.addressV4 !== undefined) patch.addressV4 = cidr(input.addressV4, 'server.addressV4', 4);
+  if (input.addressV6 !== undefined) patch.addressV6 = cidr(input.addressV6, 'server.addressV6', 6);
+  if (input.dns !== undefined) patch.dns = optionalLine(input.dns, 'server.dns', 200) ?? '';
+  if (input.mtu !== undefined) patch.mtu = int(input.mtu, 'server.mtu', 576, 1500);
+  if (input.endpointHost !== undefined) {
+    patch.endpointHost = optionalLine(input.endpointHost, 'server.endpointHost', 200) ?? '';
+  }
+  if (input.wanInterface !== undefined) {
+    patch.wanInterface = lineValue(input.wanInterface, 'server.wanInterface', 40);
+  }
+  if (input.clientAllowedIps !== undefined) {
+    patch.clientAllowedIps = lineValue(input.clientAllowedIps, 'server.clientAllowedIps', 200);
+  }
+  if (input.clientKeepalive !== undefined) {
+    patch.clientKeepalive = int(input.clientKeepalive, 'server.clientKeepalive', 0, 3600);
+  }
+  return patch;
+}
+
+function restoreServerInput(raw: unknown): Partial<ServerRow> | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new HttpError(400, 'server must be an object');
+  return serverPatch(raw as Record<string, unknown>);
+}
+
+/**
+ * Backups are user-supplied files: validate every field that ends up in a
+ * `wg-quick` config instead of trusting the import, and reject the whole file
+ * on the first invalid peer so nothing half-applied is reported as success.
+ */
+function restorePeerInput(
+  raw: unknown,
+  index: number,
+  fallbackAllowedIps: string,
+  idTaken: (id: string) => boolean,
+): Partial<PeerRow> {
+  const label = `peers[${index}]`;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new HttpError(400, `${label} must be an object`);
+  }
+  const input = raw as Record<string, unknown>;
+  if (!isValidKey(input.publicKey)) throw new HttpError(400, `${label}.publicKey is not a WireGuard key`);
+  if (!isValidKey(input.privateKey)) throw new HttpError(400, `${label}.privateKey is not a WireGuard key`);
+  const presharedKey = optionalLine(input.presharedKey, `${label}.presharedKey`, 60) ?? '';
+  if (presharedKey && !isValidKey(presharedKey)) {
+    throw new HttpError(400, `${label}.presharedKey is not a WireGuard key`);
+  }
+  const addressV4 = lineValue(input.addressV4, `${label}.addressV4`, 40);
+  if (!parseIpv4(addressV4)) throw new HttpError(400, `${label}.addressV4 must be a bare IPv4 address`);
+  const addressV6 = optionalLine(input.addressV6, `${label}.addressV6`, 60) ?? '';
+  if (addressV6 && isIP(addressV6) !== 6) {
+    throw new HttpError(400, `${label}.addressV6 must be a bare IPv6 address`);
+  }
+  const expiresAt = optionalLine(input.expiresAt, `${label}.expiresAt`, 40) ?? null;
+  if (expiresAt && !Number.isFinite(Date.parse(expiresAt))) {
+    throw new HttpError(400, `${label}.expiresAt must be a date`);
+  }
+  const createdAt = optionalLine(input.createdAt, `${label}.createdAt`, 40);
+  if (createdAt && !Number.isFinite(Date.parse(createdAt))) {
+    throw new HttpError(400, `${label}.createdAt must be a date`);
+  }
+  const candidateId = optionalLine(input.id, `${label}.id`, 64);
+  const id =
+    candidateId && /^[A-Za-z0-9_-]{8,64}$/.test(candidateId) && !idTaken(candidateId) ? candidateId : undefined;
+  const mtu = input.mtu === undefined ? 0 : Number(input.mtu) === 0 ? 0 : int(input.mtu, `${label}.mtu`, 576, 1500);
+  return {
+    id,
+    name: lineValue(input.name, `${label}.name`, 80),
+    email: optionalLine(input.email, `${label}.email`, 160) ?? '',
+    notes: optionalStr(input.notes, `${label}.notes`, 500) ?? '',
+    privateKey: input.privateKey,
+    publicKey: input.publicKey,
+    presharedKey,
+    addressV4,
+    addressV6,
+    allowedIps:
+      input.allowedIps === undefined ? fallbackAllowedIps : lineValue(input.allowedIps, `${label}.allowedIps`, 200),
+    dns: optionalLine(input.dns, `${label}.dns`, 200) ?? '',
+    mtu,
+    keepalive: input.keepalive === undefined ? 0 : int(input.keepalive, `${label}.keepalive`, 0, 3600),
+    enabled: input.enabled === undefined ? 1 : input.enabled ? 1 : 0,
+    expiresAt,
+    createdAt,
+  };
 }
 
 export function registerApi(router: Router, deps: ApiDeps): void {
@@ -200,16 +307,16 @@ export function registerApi(router: Router, deps: ApiDeps): void {
 
   router.post('/api/peers', (ctx) => {
     const payload = body(ctx);
-    const name = str(payload.name, 'name', 80);
+    const name = lineValue(payload.name, 'name', 80);
     const expiresRaw = optionalStr(payload.expiresAt, 'expiresAt', 40);
     if (expiresRaw && !Number.isFinite(Date.parse(expiresRaw))) throw new HttpError(400, 'expiresAt must be a date');
     const peer = db.createPeer({
       name,
-      email: optionalStr(payload.email, 'email', 160),
+      email: optionalLine(payload.email, 'email', 160),
       notes: optionalStr(payload.notes, 'notes', 500),
       presharedKey: payload.usePresharedKey === false ? null : undefined,
-      allowedIps: payload.allowedIps ? str(payload.allowedIps, 'allowedIps', 200) : undefined,
-      dns: optionalStr(payload.dns, 'dns', 200),
+      allowedIps: payload.allowedIps ? lineValue(payload.allowedIps, 'allowedIps', 200) : undefined,
+      dns: optionalLine(payload.dns, 'dns', 200),
       mtu: payload.mtu ? int(payload.mtu, 'mtu', 576, 1500) : 0,
       keepalive: payload.keepalive ? int(payload.keepalive, 'keepalive', 0, 3600) : 0,
       expiresAt: expiresRaw ?? null,
@@ -223,11 +330,11 @@ export function registerApi(router: Router, deps: ApiDeps): void {
   router.patch('/api/peers/:id', (ctx) => {
     const payload = body(ctx);
     const patch: PeerPatch = {};
-    if (payload.name !== undefined) patch.name = str(payload.name, 'name', 80);
-    if (payload.email !== undefined) patch.email = optionalStr(payload.email, 'email', 160) ?? '';
+    if (payload.name !== undefined) patch.name = lineValue(payload.name, 'name', 80);
+    if (payload.email !== undefined) patch.email = optionalLine(payload.email, 'email', 160) ?? '';
     if (payload.notes !== undefined) patch.notes = optionalStr(payload.notes, 'notes', 500) ?? '';
-    if (payload.allowedIps !== undefined) patch.allowedIps = str(payload.allowedIps, 'allowedIps', 200);
-    if (payload.dns !== undefined) patch.dns = optionalStr(payload.dns, 'dns', 200) ?? '';
+    if (payload.allowedIps !== undefined) patch.allowedIps = lineValue(payload.allowedIps, 'allowedIps', 200);
+    if (payload.dns !== undefined) patch.dns = optionalLine(payload.dns, 'dns', 200) ?? '';
     if (payload.mtu !== undefined) patch.mtu = payload.mtu === 0 ? 0 : int(payload.mtu, 'mtu', 576, 1500);
     if (payload.keepalive !== undefined) patch.keepalive = int(payload.keepalive, 'keepalive', 0, 3600);
     if (payload.enabled !== undefined) patch.enabled = Boolean(payload.enabled);
@@ -315,21 +422,7 @@ export function registerApi(router: Router, deps: ApiDeps): void {
   });
 
   router.patch('/api/server', (ctx) => {
-    const payload = body(ctx);
-    const patch: Record<string, unknown> = {};
-    if (payload.listenPort !== undefined) patch.listenPort = int(payload.listenPort, 'listenPort', 1, 65535);
-    if (payload.addressV4 !== undefined) patch.addressV4 = cidr(payload.addressV4, 'addressV4', 4);
-    if (payload.addressV6 !== undefined) patch.addressV6 = cidr(payload.addressV6, 'addressV6', 6);
-    if (payload.dns !== undefined) patch.dns = optionalStr(payload.dns, 'dns', 200) ?? '';
-    if (payload.mtu !== undefined) patch.mtu = int(payload.mtu, 'mtu', 576, 1500);
-    if (payload.endpointHost !== undefined) patch.endpointHost = optionalStr(payload.endpointHost, 'endpointHost', 200) ?? '';
-    if (payload.wanInterface !== undefined) patch.wanInterface = str(payload.wanInterface, 'wanInterface', 40);
-    if (payload.clientAllowedIps !== undefined) {
-      patch.clientAllowedIps = str(payload.clientAllowedIps, 'clientAllowedIps', 200);
-    }
-    if (payload.clientKeepalive !== undefined) {
-      patch.clientKeepalive = int(payload.clientKeepalive, 'clientKeepalive', 0, 3600);
-    }
+    const patch = serverPatch(body(ctx));
     const server = db.updateServer(patch);
     db.audit('server.update', Object.keys(patch).join(', '), ctx.ip);
     return { server: serverDto(server) };
@@ -385,10 +478,24 @@ export function registerApi(router: Router, deps: ApiDeps): void {
 
   router.post('/api/restore', (ctx) => {
     const payload = body(ctx);
-    const result = db.restore({
-      server: payload.server as never,
-      peers: Array.isArray(payload.peers) ? (payload.peers as never[]) : [],
-    });
+    const current = db.getServer();
+    const rawPeers = payload.peers ?? [];
+    if (!Array.isArray(rawPeers)) throw new HttpError(400, 'peers must be an array');
+    const peers = rawPeers.map((peer, index) =>
+      restorePeerInput(peer, index, current.clientAllowedIps, (id) => Boolean(db.getPeer(id))),
+    );
+    let transport: string | undefined;
+    // `exportAll` stores null/empty when no transport was saved: keep the current one.
+    if (payload.transport) {
+      try {
+        const parsed =
+          typeof payload.transport === 'string' ? JSON.parse(payload.transport) : payload.transport;
+        transport = JSON.stringify(mergeTransport(loadTransport(db), parsed));
+      } catch (error) {
+        throw new HttpError(400, error instanceof Error ? `transport: ${error.message}` : 'Invalid transport');
+      }
+    }
+    const result = db.restore({ server: restoreServerInput(payload.server), peers, transport });
     db.audit('backup.restore', `${result.peers} peer(s) imported`, ctx.ip);
     return { ok: true, imported: result.peers };
   });
@@ -400,12 +507,13 @@ export function registerApi(router: Router, deps: ApiDeps): void {
       if (header !== `Bearer ${token}`) throw new HttpError(401, 'Invalid metrics token');
     }
     const peers = db.listPeers();
+    const label = (value: string) => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, ' ');
     const lines: string[] = [
       '# HELP tunnelworks_peer_rx_bytes Total bytes received from peer',
       '# TYPE tunnelworks_peer_rx_bytes counter',
     ];
     for (const peer of peers) {
-      const labels = `name="${peer.name.replace(/"/g, '')}",address="${peer.addressV4}"`;
+      const labels = `name="${label(peer.name)}",address="${label(peer.addressV4)}"`;
       lines.push(`tunnelworks_peer_rx_bytes{${labels}} ${peer.rxBytes}`);
       lines.push(`tunnelworks_peer_tx_bytes{${labels}} ${peer.txBytes}`);
       lines.push(`tunnelworks_peer_last_handshake_seconds{${labels}} ${peer.lastHandshake}`);

@@ -244,10 +244,10 @@ export function wstunnelServerCommand(transport: TransportConfig, server: Server
   return `wstunnel server ws://127.0.0.1:${WSTUNNEL_INTERNAL_PORT} --restrict-to 127.0.0.1:${server.listenPort}${prefix}`;
 }
 
-export function wstunnelClientCommand(transport: TransportConfig): string {
-  const local = transport.ws.localPort;
+/** Local UDP port for the client; always forwards to the server's wstunnel target. */
+export function wstunnelClientCommand(transport: TransportConfig, server: ServerRow): string {
   const prefix = transport.ws.pathSecret ? ` --http-upgrade-path-prefix '${transport.ws.pathSecret}'` : '';
-  return `wstunnel client -L 'udp://127.0.0.1:${local}:127.0.0.1:${local}?timeout_sec=0'${prefix} ${wssUrl(transport)}`;
+  return `wstunnel client -L 'udp://127.0.0.1:${transport.ws.localPort}:127.0.0.1:${server.listenPort}?timeout_sec=0'${prefix} ${wssUrl(transport)}`;
 }
 
 function nginxBlock(transport: TransportConfig): string {
@@ -363,7 +363,7 @@ session on TCP 443 instead, so keep wstunnel running while the VPN is up.
 1) Install wstunnel: https://github.com/erebe/wstunnel/releases
 2) Start it in a terminal (or as a service) and leave it running:
 
-     ${wstunnelClientCommand(transport)}
+     ${wstunnelClientCommand(transport, server)}
 
 3) Import the configuration below into the WireGuard app.
    Its endpoint is 127.0.0.1 on purpose: wstunnel owns the local UDP port and

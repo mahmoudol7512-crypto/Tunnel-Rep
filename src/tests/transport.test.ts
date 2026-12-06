@@ -98,9 +98,22 @@ test('WSS mode rewrites the client endpoint and hands out a wstunnel command', (
     assert.ok(handout.includes(conf));
     assert.ok(!handout.includes(server.privateKey));
     assert.equal(
-      wstunnelClientCommand(transport).includes("udp://127.0.0.1:51820:127.0.0.1:51820?timeout_sec=0"),
+      wstunnelClientCommand(transport, server).includes('udp://127.0.0.1:51820:127.0.0.1:51820?timeout_sec=0'),
       true,
     );
+  } finally {
+    cleanup();
+  }
+});
+
+test('WSS client forwards to the server listen port even when the local port differs', () => {
+  const { db, cleanup } = fixture();
+  try {
+    db.updateServer({ endpointHost: 'vpn.example.com', listenPort: 51900 });
+    const transport = wssTransport();
+    const command = wstunnelClientCommand(transport, db.getServer());
+    assert.ok(command.includes('udp://127.0.0.1:51820:127.0.0.1:51900?timeout_sec=0'));
+    assert.match(command, /--http-upgrade-path-prefix 'secret-path-123'/);
   } finally {
     cleanup();
   }

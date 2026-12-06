@@ -18,6 +18,8 @@ export interface AppConfig {
   cookieSecure: boolean;
   metricsToken: string | null;
   maxBodyBytes: number;
+  /** Proxy addresses (IP or CIDR) whose X-Forwarded-For header is trusted. */
+  trustedProxies: string[];
   /** Only for local preview frames; never enable on a public host. */
   allowFrame: boolean;
 }
@@ -45,6 +47,11 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     cookieSecure: process.env.TW_COOKIE_SECURE === '1',
     metricsToken: process.env.TW_METRICS_TOKEN ?? null,
     maxBodyBytes: num(process.env.TW_MAX_BODY, 1_000_000),
+    // The panel binds loopback, so a local nginx/Caddy may supply the real client IP.
+    trustedProxies: (process.env.TW_TRUST_PROXY ?? '127.0.0.1, ::1')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean),
     allowFrame: process.env.TW_ALLOW_FRAME === '1',
   };
   return { ...config, ...overrides };

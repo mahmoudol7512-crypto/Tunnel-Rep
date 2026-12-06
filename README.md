@@ -267,6 +267,7 @@ Environment variables (or `.env`, loaded by `npm start`):
 | `TW_METRICS_TOKEN` | unset | when set, `/metrics` requires `Authorization: Bearer <token>` |
 | `TW_ADMIN_PASSWORD` | unset | password used by `init` / first boot |
 | `TW_MAX_BODY` | `1000000` | request body limit in bytes |
+| `TW_TRUST_PROXY` | `127.0.0.1, ::1` | proxy IPs/CIDRs whose `X-Forwarded-For` header is trusted (needed for the real client IP behind nginx) |
 
 Defaults chosen for safety: the panel binds to loopback, cookies are `HttpOnly`
 and `SameSite=Strict`, and every mutation needs a CSRF token.

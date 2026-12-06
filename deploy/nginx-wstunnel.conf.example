@@ -18,8 +18,9 @@ server {
 }
 
 server {
-    listen 443 ssl;
-    http2 on;
+    # Ubuntu 22.04/24.04 ship nginx 1.18/1.24, which reject the standalone
+    # `http2 on;` directive (added in 1.25.1). This form works everywhere.
+    listen 443 ssl http2;
     server_name <domain>;
 
     ssl_certificate     /etc/letsencrypt/live/<domain>/fullchain.pem;

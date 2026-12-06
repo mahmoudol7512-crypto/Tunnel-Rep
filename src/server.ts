@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { BlockList, isIP, type AddressInfo } from 'node:net';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, type AppConfig } from './config.js';
@@ -17,9 +17,41 @@ export interface Application {
   wg: Wireguard;
 }
 
-function clientIp(request: IncomingMessage): string {
-  const raw = request.socket.remoteAddress ?? 'unknown';
+function normalizeAddress(raw: string): string {
   return raw.startsWith('::ffff:') ? raw.slice(7) : raw;
+}
+
+/** Trusted proxy addresses, optionally as CIDR (e.g. `127.0.0.1`, `10.0.0.0/8`). */
+export function buildTrustedProxies(entries: string[]): BlockList {
+  const list = new BlockList();
+  for (const entry of entries) {
+    const [address, prefix] = entry.split('/');
+    const family = isIP(address ?? '');
+    try {
+      if (family === 4) list.addSubnet(address!, prefix === undefined ? 32 : Number(prefix), 'ipv4');
+      else if (family === 6) list.addSubnet(address!, prefix === undefined ? 128 : Number(prefix), 'ipv6');
+    } catch {
+      // Ignore malformed entries instead of refusing to start the panel.
+    }
+  }
+  return list;
+}
+
+/**
+ * The address a request actually came from. `X-Forwarded-For` is only honoured
+ * when the direct peer is a configured proxy, so a remote client cannot spoof it.
+ */
+export function clientIp(request: IncomingMessage, trusted: BlockList): string {
+  const socketAddress = normalizeAddress(request.socket.remoteAddress ?? '');
+  const family = isIP(socketAddress);
+  const fromTrustedProxy =
+    family !== 0 && trusted.check(socketAddress, family === 4 ? 'ipv4' : 'ipv6');
+  if (fromTrustedProxy) {
+    const header = request.headers['x-forwarded-for'];
+    const first = (Array.isArray(header) ? header[0] : header)?.split(',')[0]?.trim();
+    if (first && isIP(first)) return normalizeAddress(first);
+  }
+  return socketAddress || 'unknown';
 }
 
 function isMutation(method: string): boolean {
@@ -31,6 +63,7 @@ export function createApplication(config: AppConfig): Application {
   const auth = new Auth(db, config);
   const wg = new Wireguard(config, db);
   const throttle = new LoginThrottle();
+  const trustedProxies = buildTrustedProxies(config.trustedProxies);
   const router = new Router();
   const deps: ApiDeps = { config, db, auth, wg, throttle, startedAt: Date.now() };
   registerApi(router, deps);
@@ -39,7 +72,7 @@ export function createApplication(config: AppConfig): Application {
     const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
     const pathname = url.pathname;
     const method = request.method ?? 'GET';
-    const ip = clientIp(request);
+    const ip = clientIp(request, trustedProxies);
 
     const frameAncestors = config.allowFrame ? '*' : "'self'";
     if (!config.allowFrame) response.setHeader('x-frame-options', 'SAMEORIGIN');

@@ -55,7 +55,9 @@ fi
 
 if [[ ! -f "$APP_DIR/data/tunnelworks.db" ]]; then
   log "creating database, server keys and admin password"
-  node --env-file="$ENV_FILE" dist/cli.js init | tee /tmp/tunnelworks-init.txt
+  # Keep the one-time password out of /tmp, where other local users could read it.
+  init_output="$(node --env-file="$ENV_FILE" dist/cli.js init)"
+  printf '%s\n' "$init_output"
   echo
   echo "Save that password now — it is printed only once. Reset anytime with:"
   echo "  node dist/cli.js password '<new-password>'"
